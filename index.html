@@ -233,8 +233,8 @@
         <!-- Inline Add Player Form -->
         <form id="add-player-form" onsubmit="handleAddPlayer(event)" class="hidden mb-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
           <div class="flex gap-1.5">
-            <input type="text" id="new-player-num" placeholder="#" maxlength="3" required
-                   class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-center text-white focus:outline-none focus:border-amber-500" />
+            <input type="text" id="new-player-num" placeholder="# (opt)" maxlength="3"
+                   class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-center text-white focus:outline-none focus:border-amber-500" />
             <input type="text" id="new-player-name" placeholder="Player Name" required
                    class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
             <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Add</button>
@@ -910,6 +910,16 @@
       if (btnRoster) btnRoster.className = section === 'roster' ? activeClass : idleClass;
       if (btnBox) btnBox.className = section === 'box' ? activeClass : idleClass;
 
+      if (section === 'roster' && ui.editRosterMode) {
+        ui.editRosterMode = false;
+        const editBtn = document.getElementById('toggle-edit-roster-btn');
+        if (editBtn) {
+          editBtn.textContent = 'Edit';
+          editBtn.className = 'px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold transition';
+        }
+        renderRoster();
+      }
+
       if (window.innerWidth < 1024) {
         rosterEl.classList.toggle('hidden', section !== 'roster');
         rosterEl.classList.toggle('flex', section === 'roster');
@@ -1121,13 +1131,13 @@
       state.team.name = 'NEW TEAM';
       ui.selectedPlayerId = null;
       ui.pendingStat = null;
-      ui.editRosterMode = true;
+      ui.editRosterMode = false;
       saveState();
       renderAll();
       if (window.innerWidth < 1024) setMobileNav('roster');
       const form = document.getElementById('add-player-form');
       form.classList.remove('hidden');
-      document.getElementById('new-player-num').focus();
+      document.getElementById('new-player-name').focus();
       showToast('Created blank team — add or import players', false);
     }
 
@@ -1433,11 +1443,20 @@
       const p = findPlayer(playerId);
       if (!p) return;
       const trimmed = value.trim();
-      if (!trimmed) return;
-      if (field === 'number') p.number = trimmed;
-      if (field === 'name') p.name = trimmed;
+      if (field === 'number') {
+        p.number = trimmed || '-';
+      }
+      if (field === 'name') {
+        if (!trimmed) return;
+        p.name = trimmed;
+      }
       saveState();
       renderAll();
+    }
+
+    function formatPlayerNum(num) {
+      const clean = String(num ?? '').trim();
+      return clean && clean !== '-' ? `#${clean}` : '—';
     }
 
     function renderMobileCourtStrip() {
@@ -1465,7 +1484,7 @@
                       ? 'bg-amber-500/25 border-amber-400 text-white shadow-sm'
                       : 'bg-slate-950 border-slate-800 text-slate-300'
                   }">
-            <span class="text-xs font-black leading-none ${isSelected ? 'text-amber-300' : 'text-white'}">#${escapeHtml(p.number)}</span>
+            <span class="text-xs font-black leading-none ${isSelected ? 'text-amber-300' : 'text-white'}">${escapeHtml(formatPlayerNum(p.number))}</span>
             <span class="text-[9px] font-medium truncate w-full text-center mt-0.5">${escapeHtml(firstName)}</span>
             <span class="text-[9px] font-bold tabular-nums text-slate-400 leading-none mt-0.5">${pts}p</span>
           </button>
@@ -1502,15 +1521,23 @@
       if (ui.editRosterMode) {
         return `
           <div class="flex items-center justify-between gap-1.5 p-2 rounded-xl border bg-slate-950 border-slate-800">
-            <input type="text" value="${escapeHtml(player.number)}" maxlength="3"
+            <input type="text" value="${escapeHtml(player.number === '-' ? '' : player.number)}" placeholder="#" maxlength="3"
                    onchange="updatePlayerDetails('${player.id}', 'number', this.value)"
                    class="w-11 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-extrabold text-center text-amber-400 focus:outline-none focus:border-amber-500" />
             <input type="text" value="${escapeHtml(player.name)}"
                    onchange="updatePlayerDetails('${player.id}', 'name', this.value)"
                    class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+            <button type="button" onclick="togglePlayerCourtStatus('${player.id}', event)"
+                    class="px-2 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider shrink-0 transition ${
+                      isOnCourt
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-slate-800 text-slate-300 border border-slate-700'
+                    }">
+              ${isOnCourt ? 'IN' : 'SUB'}
+            </button>
             <button type="button" onclick="requestRemovePlayer('${player.id}', event)" title="Remove Player"
                     class="px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 text-[11px] font-bold shrink-0">
-              Remove
+              ✕
             </button>
           </div>
         `;
@@ -1527,7 +1554,7 @@
             <span class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${
               isSelected ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200'
             }">
-              ${escapeHtml(player.number)}
+              ${escapeHtml(player.number || '-')}
             </span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
@@ -1659,9 +1686,9 @@
       e.preventDefault();
       const numInput = document.getElementById('new-player-num');
       const nameInput = document.getElementById('new-player-name');
-      const num = numInput.value.trim();
+      const num = numInput.value.trim() || '-';
       const name = nameInput.value.trim();
-      if (!num || !name) return;
+      if (!name) return;
 
       const currentOnCourt = state.team.players.filter(p => p.onCourt).length;
       const newPlayer = {
@@ -1681,7 +1708,8 @@
       document.getElementById('add-player-form').classList.add('hidden');
       saveState();
       renderAll();
-      showToast(`Added #${num} ${name} to ${state.team.name}`, false);
+      const labelNum = num !== '-' ? `#${num} ` : '';
+      showToast(`Added ${labelNum}${name} to ${state.team.name}`, false);
     }
 
     function handleStatClick(statCode) {
