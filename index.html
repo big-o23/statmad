@@ -194,6 +194,23 @@
 
         <!-- GLOBAL ACTION BUTTONS -->
         <div class="flex items-center gap-1 sm:gap-2">
+          <button onclick="openNewGameModal()" title="Start a New Game"
+            class="flex items-center gap-1 sm:gap-1.5 px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>New Game</span>
+          </button>
+
+          <button onclick="openGameHistoryModal()" title="View & Restore Past Games"
+            class="flex items-center gap-1 sm:gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-arena-800 hover:bg-arena-700 text-sky-300 border border-slate-700/80 text-xs font-bold transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="hidden md:inline">History</span>
+            <span id="game-history-badge" class="px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-mono">0</span>
+          </button>
+
           <button onclick="openShortcutsModal()" title="Keyboard Shortcuts"
             class="hidden md:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-300 border border-slate-700/80 text-xs font-bold transition">
             <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -890,12 +907,76 @@
     </form>
   </div>
 
+  <!-- NEW GAME MODAL (PROMPTS FOR OPPONENT NAME & ARCHIVES CURRENT GAME) -->
+  <div id="new-game-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="confirmNewGame(event)" class="bg-arena-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h3 class="font-extrabold text-base text-white">Start New Game</h3>
+        <button type="button" onclick="closeNewGameModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-bold text-slate-300">Opposition Team Name</label>
+        <input type="text" id="new-game-opp-input" required maxlength="20" placeholder="e.g. WESTSIDE TIGERS"
+          class="bg-arena-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-extrabold uppercase text-white focus:outline-none focus:border-amber-500">
+        <p id="new-game-archive-note" class="text-[11px] text-slate-400 leading-relaxed">
+          Starts a fresh scoreboard & box score while keeping your current team roster.
+        </p>
+      </div>
+
+      <label id="new-game-archive-row" class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer bg-arena-950/80 border border-slate-800 rounded-xl px-3 py-2.5">
+        <input type="checkbox" id="new-game-save-history" checked class="rounded bg-arena-800 border-slate-600 text-amber-500 focus:ring-0">
+        <span>Save current game to <strong>Game History</strong> before starting</span>
+      </label>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeNewGameModal()"
+          class="px-3.5 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-300 font-bold text-xs transition">
+          Cancel
+        </button>
+        <button type="submit"
+          class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+          Start New Game
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- GAME HISTORY MODAL (VIEW & RESTORE OLD GAMES) -->
+  <div id="game-history-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-arena-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl flex flex-col gap-4 max-h-[85dvh]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+        <div>
+          <h3 class="font-extrabold text-base text-white">Game History & Saved Box Scores</h3>
+          <p class="text-[11px] text-slate-400">Restore any previous game to view its full box score, shot chart & play-by-play.</p>
+        </div>
+        <button onclick="closeGameHistoryModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div id="game-history-list" class="flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800 shrink-0">
+        <button onclick="archiveCurrentGameManually()"
+          class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 text-xs font-bold transition">
+          + Snapshot Current Game Now
+        </button>
+        <button onclick="closeGameHistoryModal()"
+          class="px-4 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-200 font-bold text-xs transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // STAT MAD — SINGLE-TEAM VIDEO REVIEW ENGINE
     // =========================================================================
     const STORAGE_KEY = 'stat_mad_single_team_v1';
     const SAVED_TEAMS_KEY = 'stat_mad_saved_teams_v1';
+    const GAME_HISTORY_KEY = 'stat_mad_game_history_v1';
     const FOUL_OUT_LIMIT = 5;
 
     const STAT_LABELS = {
@@ -961,6 +1042,7 @@
 
     let state = createFreshGameState();
     let savedTeams = [];
+    let gameHistory = [];
     let timerInterval = null;
 
     const ui = {
@@ -992,6 +1074,22 @@
     function persistSavedTeams() {
       try {
         localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(savedTeams));
+      } catch (e) {}
+    }
+
+    function loadGameHistory() {
+      try {
+        const raw = localStorage.getItem(GAME_HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        gameHistory = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        gameHistory = [];
+      }
+    }
+
+    function persistGameHistory() {
+      try {
+        localStorage.setItem(GAME_HISTORY_KEY, JSON.stringify(gameHistory));
       } catch (e) {}
     }
 
@@ -1967,6 +2065,8 @@
 
       document.getElementById('undo-btn').disabled = state.events.length === 0;
       document.getElementById('pbp-count-badge').textContent = state.events.length;
+      const histBadge = document.getElementById('game-history-badge');
+      if (histBadge) histBadge.textContent = gameHistory.length;
 
       const dot = document.getElementById('roster-team-dot');
       if (dot) dot.style.backgroundColor = state.team.color;
@@ -2236,8 +2336,206 @@
     }
 
     // =========================================================================
-    // MODALS: SHORTCUTS, EXPORT & RESET
+    // MODALS: NEW GAME, GAME HISTORY, SHORTCUTS, EXPORT & RESET
     // =========================================================================
+    function hasActiveGameData() {
+      return state.events.length > 0 || state.opponent.score > 0 || calcTeamScore() > 0;
+    }
+
+    function archiveCurrentGame(labelOverride = null) {
+      const teamScore = calcTeamScore();
+      const oppScore = state.opponent.score;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' ' + now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+      const entry = {
+        id: 'game_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        savedAt: dateStr,
+        title: labelOverride || `${state.team.name} vs ${state.opponent.name}`,
+        teamName: state.team.name,
+        teamColor: state.team.color,
+        teamScore,
+        oppName: state.opponent.name,
+        oppScore,
+        period: state.game.period,
+        eventCount: state.events.length,
+        snapshot: JSON.parse(JSON.stringify(state))
+      };
+
+      gameHistory.unshift(entry);
+      persistGameHistory();
+      return entry;
+    }
+
+    function archiveCurrentGameManually() {
+      archiveCurrentGame();
+      renderGameHistoryList();
+      renderAll();
+      showToast('Saved snapshot of current game to History!', 'emerald');
+    }
+
+    function openNewGameModal() {
+      const inp = document.getElementById('new-game-opp-input');
+      const archiveRow = document.getElementById('new-game-archive-row');
+      const archiveCheckbox = document.getElementById('new-game-save-history');
+      if (inp) inp.value = '';
+
+      const hasData = hasActiveGameData();
+      if (archiveRow) archiveRow.classList.toggle('hidden', !hasData);
+      if (archiveCheckbox) archiveCheckbox.checked = hasData;
+
+      document.getElementById('new-game-modal').classList.remove('hidden');
+      setTimeout(() => inp && inp.focus(), 50);
+    }
+
+    function closeNewGameModal() {
+      document.getElementById('new-game-modal').classList.add('hidden');
+    }
+
+    function confirmNewGame(e) {
+      e.preventDefault();
+      const oppInput = document.getElementById('new-game-opp-input');
+      const shouldArchive = document.getElementById('new-game-save-history')?.checked;
+      const oppName = String(oppInput?.value || '').trim().toUpperCase() || 'OPPONENT';
+
+      if (shouldArchive && hasActiveGameData()) {
+        archiveCurrentGame();
+      }
+
+      // Reset stats & scoreboard while preserving current team & roster
+      state.game = createFreshGameState().game;
+      state.opponent = {
+        name: oppName,
+        score: 0
+      };
+      state.events = [];
+      state.shots = [];
+      state.team.removedPlayersStats = [];
+      state.team.players.forEach(pl => {
+        pl.stats = createEmptyStats();
+      });
+
+      ui.pendingStat = null;
+      saveState();
+      closeNewGameModal();
+      renderAll();
+      showToast(`Started new game vs ${oppName}!`, 'emerald');
+    }
+
+    function openGameHistoryModal() {
+      renderGameHistoryList();
+      document.getElementById('game-history-modal').classList.remove('hidden');
+    }
+
+    function closeGameHistoryModal() {
+      document.getElementById('game-history-modal').classList.add('hidden');
+    }
+
+    function renderGameHistoryList() {
+      const container = document.getElementById('game-history-list');
+      if (!container) return;
+
+      if (gameHistory.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-xs text-slate-500 bg-arena-950/60 rounded-xl border border-dashed border-slate-800">
+            No archived games yet. When you click <strong>New Game</strong> (or snapshot a game), your box score will be saved here.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = gameHistory.map(g => {
+        const won = g.teamScore > g.oppScore;
+        const tied = g.teamScore === g.oppScore;
+        const resultBadge = won
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-extrabold text-[10px]">W</span>'
+          : tied
+            ? '<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 font-extrabold text-[10px]">T</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-extrabold text-[10px]">L</span>';
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-arena-950 border border-slate-800 hover:border-slate-700 transition">
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex items-center gap-2">
+                ${resultBadge}
+                <span class="font-extrabold text-xs sm:text-sm text-white truncate">${g.teamName} vs ${g.oppName}</span>
+                <span class="font-mono text-xs font-black text-amber-400">${g.teamScore} - ${g.oppScore}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 flex items-center gap-2">
+                <span>${g.savedAt}</span>
+                <span>•</span>
+                <span>Period: ${g.period}</span>
+                <span>•</span>
+                <span>${g.eventCount} plays</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="restoreGameFromHistory('${g.id}')"
+                class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+                Restore Box Score
+              </button>
+              <button onclick="deleteGameFromHistory('${g.id}')" title="Delete Archived Game"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-bold transition">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function restoreGameFromHistory(gameId) {
+      const target = gameHistory.find(g => g.id === gameId);
+      if (!target || !target.snapshot) return;
+
+      // Auto-archive current game if it has active data and isn't already identical
+      if (hasActiveGameData()) {
+        archiveCurrentGame();
+      }
+
+      const restored = JSON.parse(JSON.stringify(target.snapshot));
+      state = {
+        ...createFreshGameState(),
+        ...restored,
+        game: { ...createFreshGameState().game, ...(restored.game || {}) },
+        opponent: { ...createFreshGameState().opponent, ...(restored.opponent || {}) },
+        team: {
+          ...createFreshGameState().team,
+          ...(restored.team || {}),
+          players: Array.isArray(restored.team?.players)
+            ? restored.team.players.map(pl => ({
+                ...pl,
+                stats: { ...createEmptyStats(), ...(pl.stats || {}) }
+              }))
+            : [],
+          removedPlayersStats: Array.isArray(restored.team?.removedPlayersStats)
+            ? restored.team.removedPlayersStats.map(rs => ({ ...createEmptyStats(), ...rs }))
+            : []
+        },
+        events: Array.isArray(restored.events) ? restored.events : [],
+        shots: Array.isArray(restored.shots) ? restored.shots : []
+      };
+
+      const firstCourt = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+      ui.selectedPlayerId = firstCourt ? firstCourt.id : null;
+      ui.pendingStat = null;
+
+      saveState();
+      closeGameHistoryModal();
+      renderAll();
+      showToast(`Restored ${target.teamName} vs ${target.oppName}!`, 'emerald');
+    }
+
+    function deleteGameFromHistory(gameId) {
+      gameHistory = gameHistory.filter(g => g.id !== gameId);
+      persistGameHistory();
+      renderGameHistoryList();
+      renderAll();
+      showToast('Removed game from history', 'rose');
+    }
+
     function openShortcutsModal() {
       document.getElementById('shortcuts-modal').classList.remove('hidden');
     }
@@ -2346,7 +2644,7 @@
     }
 
     function downloadJSONSession() {
-      const payload = JSON.stringify({ state, savedTeams }, null, 2);
+      const payload = JSON.stringify({ state, savedTeams, gameHistory }, null, 2);
       triggerDownload(payload, `${state.team.name.toLowerCase().replace(/\s+/g, '_')}_session.json`, 'application/json');
       showToast('Saved JSON session backup!', 'sky');
     }
@@ -2363,6 +2661,10 @@
             if (Array.isArray(parsed.savedTeams)) {
               savedTeams = parsed.savedTeams;
               persistSavedTeams();
+            }
+            if (Array.isArray(parsed.gameHistory)) {
+              gameHistory = parsed.gameHistory;
+              persistGameHistory();
             }
             const firstCourt = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
             ui.selectedPlayerId = firstCourt ? firstCourt.id : null;
@@ -2426,6 +2728,7 @@
 
     window.onload = function () {
       loadSavedTeams();
+      loadGameHistory();
       loadState();
       const firstCourt = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
       ui.selectedPlayerId = firstCourt ? firstCourt.id : null;
