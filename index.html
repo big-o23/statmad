@@ -149,54 +149,56 @@
     </div>
 
     <!-- Bottom Row: Compact Scoreboard & Video Timestamp (Mobile-First No-Overflow) -->
-    <div class="max-w-[1600px] mx-auto px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5">
+    <div class="max-w-[1600px] mx-auto px-1.5 sm:px-4 py-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:flex items-center justify-between gap-1 sm:gap-2">
       <!-- Tracked Team Score & Fouls -->
-      <div class="flex items-center gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-xl px-2 py-1 min-w-0">
-        <input type="color" id="team-color" value="#f59e0b" onchange="updateTeamMeta()" title="Team Color"
-               class="w-3.5 h-6 rounded cursor-pointer bg-transparent border-0 p-0 shrink-0" />
-        <div class="flex flex-col min-w-0">
-          <input type="text" id="team-name" value="MY TEAM" onchange="updateTeamMeta()"
-                 class="bg-transparent font-extrabold text-xs sm:text-sm tracking-wide uppercase text-white focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-0.5 w-16 sm:w-28 truncate" />
-          <div class="flex items-center gap-1 text-[10px] text-slate-400">
-            <span>PF:<strong id="team-fouls" class="text-slate-200">0</strong></span>
-            <span id="team-bonus" class="hidden px-1 rounded bg-amber-500/20 text-amber-300 font-bold text-[9px]">BONUS</span>
+      <div class="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-xl px-1.5 sm:px-2.5 py-1 min-w-0">
+        <div class="flex items-center gap-1 min-w-0">
+          <input type="color" id="team-color" value="#f59e0b" onchange="updateTeamMeta()" title="Team Color"
+                 class="w-3 sm:w-3.5 h-6 rounded cursor-pointer bg-transparent border-0 p-0 shrink-0" />
+          <div class="flex flex-col min-w-0">
+            <input type="text" id="team-name" value="MY TEAM" onchange="updateTeamMeta()"
+                   class="bg-transparent font-extrabold text-[11px] sm:text-sm tracking-wide uppercase text-white focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-0.5 w-full max-w-[76px] sm:max-w-[115px] truncate" />
+            <div class="flex items-center gap-1 text-[9px] sm:text-[10px] text-slate-400">
+              <span>PF:<strong id="team-fouls" class="text-slate-200">0</strong></span>
+              <span id="team-bonus" class="hidden px-1 rounded bg-amber-500/20 text-amber-300 font-bold text-[8px] sm:text-[9px]">BONUS</span>
+            </div>
           </div>
         </div>
-        <div id="team-score" class="text-xl sm:text-3xl font-black tabular-nums text-amber-400 pl-1">0</div>
+        <div id="team-score" class="text-lg sm:text-3xl font-black tabular-nums text-amber-400 pl-0.5 shrink-0">0</div>
       </div>
 
       <!-- Center: Period & Video Time -->
-      <div class="flex flex-col sm:flex-row items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-xl px-1.5 py-1 shrink-0">
+      <div class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl px-1.5 sm:px-2.5 py-1 shrink-0">
         <div class="flex items-center gap-0.5">
-          <button type="button" onclick="prevPeriod()" class="p-0.5 hover:bg-slate-800 rounded text-slate-400 hover:text-white text-[10px]">◀</button>
+          <button type="button" onclick="prevPeriod()" class="px-1 py-0.2 hover:bg-slate-800 rounded text-slate-400 hover:text-white text-[10px]">◀</button>
           <span id="period-display" class="font-extrabold text-[11px] sm:text-xs text-amber-400 px-0.5">Q1</span>
-          <button type="button" onclick="nextPeriod()" class="p-0.5 hover:bg-slate-800 rounded text-slate-400 hover:text-white text-[10px]">▶</button>
+          <button type="button" onclick="nextPeriod()" class="px-1 py-0.2 hover:bg-slate-800 rounded text-slate-400 hover:text-white text-[10px]">▶</button>
         </div>
         <div class="flex items-center gap-0.5">
           <input type="text" id="video-time-input" value="00:00" onchange="updateVideoTimeFromInput()" title="Video Timestamp (MM:SS)"
-                 class="w-10 sm:w-14 text-center font-mono text-[11px] sm:text-xs font-bold bg-slate-900 border border-slate-700 rounded px-0.5 py-0.5 text-sky-300 focus:outline-none focus:border-sky-500" />
-          <button type="button" onclick="stepVideoTime(10)" title="+10s Video Time"
-                  class="px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-bold text-slate-300">+10s</button>
-          <button type="button" id="video-timer-toggle" onclick="toggleVideoTimer()" title="Auto-advance video time"
-                  class="px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold">
+                 class="w-10 sm:w-14 text-center font-mono text-[10px] sm:text-xs font-bold bg-slate-900 border border-slate-700 rounded px-0.5 py-0.5 text-sky-300 focus:outline-none focus:border-sky-500" />
+          <button type="button" id="video-timer-toggle" onclick="toggleVideoTimer()" title="Play / Pause video timer"
+                  class="px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold shrink-0">
             ▶
           </button>
+          <button type="button" onclick="stepVideoTime(10)" title="+10s Video Time"
+                  class="hidden sm:inline-block px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-bold text-slate-300">+10s</button>
         </div>
       </div>
 
       <!-- Opponent Score Quick Counter -->
-      <div class="flex items-center gap-1 bg-slate-800/60 border border-slate-700/60 rounded-xl px-1.5 py-1 min-w-0">
-        <div class="flex flex-col items-end min-w-0">
+      <div class="flex items-center justify-between sm:justify-end gap-1 sm:gap-1.5 bg-slate-800/60 border border-slate-700/60 rounded-xl px-1.5 sm:px-2.5 py-1 min-w-0">
+        <div class="flex flex-col items-end min-w-0 flex-1">
           <input type="text" id="opp-name" value="OPPONENT" onchange="updateTeamMeta()"
-                 class="bg-transparent font-bold text-[11px] sm:text-xs tracking-wide uppercase text-slate-300 text-right focus:outline-none focus:ring-1 focus:ring-slate-500 rounded px-0.5 w-14 sm:w-24 truncate" />
-          <div class="flex items-center gap-0.5 mt-0.5">
-            <button type="button" onclick="adjustOppScore(-1)" class="px-1.5 py-0.5 rounded bg-slate-700/80 hover:bg-slate-600 text-[11px] font-bold text-slate-200 leading-none">-1</button>
-            <button type="button" onclick="adjustOppScore(1)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-extrabold text-white leading-none">+1</button>
-            <button type="button" onclick="adjustOppScore(2)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-extrabold text-white leading-none">+2</button>
-            <button type="button" onclick="adjustOppScore(3)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-extrabold text-white leading-none">+3</button>
+                 class="bg-transparent font-bold text-[10px] sm:text-xs tracking-wide uppercase text-slate-300 text-right focus:outline-none focus:ring-1 focus:ring-slate-500 rounded px-0.5 w-full max-w-[82px] sm:max-w-[110px] truncate" />
+          <div class="grid grid-cols-4 gap-0.5 mt-0.5 w-full max-w-[96px] sm:max-w-[124px]">
+            <button type="button" onclick="adjustOppScore(-1)" class="py-0.5 rounded bg-slate-700/80 hover:bg-slate-600 text-[10px] sm:text-[11px] font-bold text-slate-200 leading-none text-center">-1</button>
+            <button type="button" onclick="adjustOppScore(1)" class="py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] sm:text-[11px] font-extrabold text-white leading-none text-center">+1</button>
+            <button type="button" onclick="adjustOppScore(2)" class="py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] sm:text-[11px] font-extrabold text-white leading-none text-center">+2</button>
+            <button type="button" onclick="adjustOppScore(3)" class="py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] sm:text-[11px] font-extrabold text-white leading-none text-center">+3</button>
           </div>
         </div>
-        <div id="opp-score" class="text-xl sm:text-3xl font-black tabular-nums text-slate-300 pl-0.5">0</div>
+        <div id="opp-score" class="text-lg sm:text-3xl font-black tabular-nums text-slate-300 pl-0.5 shrink-0">0</div>
       </div>
     </div>
   </header>
