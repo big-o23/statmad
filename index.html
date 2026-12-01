@@ -174,11 +174,11 @@
         </div>
         <div class="flex items-center gap-0.5">
           <input type="text" id="video-time-input" value="00:00" onchange="updateVideoTimeFromInput()" title="Video Timestamp (MM:SS)"
-                 class="w-11 sm:w-14 text-center font-mono text-[11px] sm:text-xs font-bold bg-slate-900 border border-slate-700 rounded px-0.5 py-0.5 text-sky-300 focus:outline-none focus:border-sky-500" />
+                 class="w-10 sm:w-14 text-center font-mono text-[11px] sm:text-xs font-bold bg-slate-900 border border-slate-700 rounded px-0.5 py-0.5 text-sky-300 focus:outline-none focus:border-sky-500" />
           <button type="button" onclick="stepVideoTime(10)" title="+10s Video Time"
                   class="px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-bold text-slate-300">+10s</button>
           <button type="button" id="video-timer-toggle" onclick="toggleVideoTimer()" title="Auto-advance video time"
-                  class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold">
+                  class="px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold">
             ▶
           </button>
         </div>
@@ -1305,10 +1305,10 @@
       const timerBtn = document.getElementById('video-timer-toggle');
       if (timerInterval) {
         timerBtn.textContent = '⏸';
-        timerBtn.className = 'hidden sm:inline-block px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold';
+        timerBtn.className = 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold';
       } else {
         timerBtn.textContent = '▶';
-        timerBtn.className = 'hidden sm:inline-block px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold';
+        timerBtn.className = 'px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold';
       }
     }
 
