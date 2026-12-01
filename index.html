@@ -177,15 +177,15 @@
           <!-- OPPONENT SCORE QUICK-ADJUSTER -->
           <div class="flex items-center gap-1.5 sm:gap-3">
             <div id="opp-score-display" class="font-mono text-xl sm:text-4xl font-extrabold tabular-nums text-slate-300 tracking-tight min-w-[1.75rem] sm:min-w-[2.5rem] text-center">0</div>
-            <div class="flex flex-col items-start gap-0.5 sm:gap-1">
+            <div class="flex flex-col items-start gap-1">
               <input type="text" id="opp-name-input" value="OPPONENT" maxlength="14"
-                class="bg-transparent text-left font-extrabold text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 focus:outline-none focus:text-amber-400 w-16 sm:w-24 border-b border-transparent focus:border-amber-500/50 transition"
+                class="bg-transparent text-left font-extrabold text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 focus:outline-none focus:text-amber-400 w-20 sm:w-24 border-b border-transparent focus:border-amber-500/50 transition"
                 onchange="updateOppName(this.value)">
-              <div class="flex items-center gap-0.5 sm:gap-1">
-                <button onclick="adjustOppScore(1)" class="px-1 sm:px-1.5 py-0.5 rounded bg-arena-800 hover:bg-arena-700 text-[9px] sm:text-[10px] font-mono font-bold text-slate-200 border border-slate-700 transition">+1</button>
-                <button onclick="adjustOppScore(2)" class="px-1 sm:px-1.5 py-0.5 rounded bg-arena-800 hover:bg-arena-700 text-[9px] sm:text-[10px] font-mono font-bold text-slate-200 border border-slate-700 transition">+2</button>
-                <button onclick="adjustOppScore(3)" class="px-1 sm:px-1.5 py-0.5 rounded bg-arena-800 hover:bg-arena-700 text-[9px] sm:text-[10px] font-mono font-bold text-slate-200 border border-slate-700 transition">+3</button>
-                <button onclick="adjustOppScore(-1)" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-[10px] font-mono font-bold text-rose-400 border border-rose-500/30 transition">-1</button>
+              <div class="flex items-center gap-1">
+                <button onclick="adjustOppScore(1)" class="px-2 py-1.5 sm:px-2 sm:py-1 rounded-lg bg-arena-800 hover:bg-arena-700 text-xs font-mono font-extrabold text-slate-100 border border-slate-700 transition">+1</button>
+                <button onclick="adjustOppScore(2)" class="px-2 py-1.5 sm:px-2 sm:py-1 rounded-lg bg-arena-800 hover:bg-arena-700 text-xs font-mono font-extrabold text-slate-100 border border-slate-700 transition">+2</button>
+                <button onclick="adjustOppScore(3)" class="px-2 py-1.5 sm:px-2 sm:py-1 rounded-lg bg-arena-800 hover:bg-arena-700 text-xs font-mono font-extrabold text-slate-100 border border-slate-700 transition">+3</button>
+                <button onclick="adjustOppScore(-1)" title="Subtract 1 from Opponent Score" class="px-1.5 py-1.5 sm:px-1.5 sm:py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-mono font-extrabold text-rose-400 border border-rose-500/30 transition">-1</button>
               </div>
             </div>
           </div>
@@ -431,59 +431,59 @@
         </div>
 
         <!-- MODE A: HIGH-SPEED STAT BUTTON PAD (Fills remaining mobile viewport with zero scroll) -->
-        <div id="stat-pad-container" class="flex-1 min-h-0 flex flex-col justify-between lg:justify-start gap-1.5 sm:gap-3">
+        <div id="stat-pad-container" class="flex-1 min-h-0 flex flex-col justify-center lg:justify-start gap-2 sm:gap-3">
           
           <!-- SCORING / SHOOTING ROW — STRICTLY LEFT TO RIGHT BY POINTS: 1 PT -> 2 PT -> 3 PT -->
-          <div class="flex-1 min-h-0 flex flex-col">
+          <div class="shrink-0 flex flex-col">
             <div class="hidden sm:flex items-center justify-between mb-1 px-0.5">
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Scoring & Shooting (Left to Right: 1 PT → 2 PT → 3 PT)</span>
             </div>
-            <div class="flex-1 grid grid-cols-3 gap-1.5 sm:gap-2.5">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
               
               <!-- COLUMN 1: 1 PT (FREE THROW) -->
-              <div class="flex flex-col gap-1.5 sm:gap-2 bg-arena-950/60 p-1.5 sm:p-2 rounded-xl border border-slate-800/80">
+              <div class="flex flex-col gap-1.5 bg-arena-950/60 p-1.5 sm:p-2 rounded-xl border border-slate-800/80">
                 <div class="text-center text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-slate-400">1 PT (FT)</div>
                 <button onclick="triggerStat('FTM')"
-                  class="stat-btn-press flex-1 relative overflow-hidden rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-500/60 py-1.5 sm:py-3.5 px-1 sm:px-2 flex flex-col items-center justify-center transition shadow-sm">
-                  <span class="font-mono text-lg sm:text-2xl font-black text-emerald-400 leading-none">+1 FT</span>
-                  <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200/90 mt-0.5">Made</span>
+                  class="stat-btn-press relative overflow-hidden rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-500/60 py-2 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition shadow-sm">
+                  <span class="font-mono text-base sm:text-xl font-black text-emerald-400 leading-none">+1 FT</span>
+                  <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-200/90 mt-0.5">Made</span>
                   <span class="hidden sm:inline text-[9px] font-mono text-emerald-400/70 mt-0.5">[Key: 1]</span>
                 </button>
                 <button onclick="triggerStat('FTA_MISS')"
-                  class="stat-btn-press rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 py-2 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition">
-                  <span class="font-mono text-xs sm:text-base font-extrabold text-rose-400 leading-none">FT MISS</span>
+                  class="stat-btn-press rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 py-3 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition">
+                  <span class="font-mono text-sm sm:text-base font-extrabold text-rose-400 leading-none">FT MISS</span>
                   <span class="hidden sm:inline text-[10px] font-semibold text-rose-300/70 mt-0.5">Missed 1PT</span>
                 </button>
               </div>
 
               <!-- COLUMN 2: 2 PT (2-POINT FIELD GOAL) -->
-              <div class="flex flex-col gap-1.5 sm:gap-2 bg-arena-950/60 p-1.5 sm:p-2 rounded-xl border border-slate-800/80">
+              <div class="flex flex-col gap-1.5 bg-arena-950/60 p-1.5 sm:p-2 rounded-xl border border-slate-800/80">
                 <div class="text-center text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-slate-400">2 PT (2FG)</div>
                 <button onclick="triggerStat('2PM')"
-                  class="stat-btn-press flex-1 relative overflow-hidden rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-500/60 py-1.5 sm:py-3.5 px-1 sm:px-2 flex flex-col items-center justify-center transition shadow-sm">
-                  <span class="font-mono text-lg sm:text-2xl font-black text-emerald-400 leading-none">+2 PT</span>
-                  <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200/90 mt-0.5">Made</span>
+                  class="stat-btn-press relative overflow-hidden rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-500/60 py-2 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition shadow-sm">
+                  <span class="font-mono text-base sm:text-xl font-black text-emerald-400 leading-none">+2 PT</span>
+                  <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-200/90 mt-0.5">Made</span>
                   <span class="hidden sm:inline text-[9px] font-mono text-emerald-400/70 mt-0.5">[Key: 2]</span>
                 </button>
                 <button onclick="triggerStat('2PA_MISS')"
-                  class="stat-btn-press rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 py-2 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition">
-                  <span class="font-mono text-xs sm:text-base font-extrabold text-rose-400 leading-none">2PT MISS</span>
+                  class="stat-btn-press rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 py-3 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition">
+                  <span class="font-mono text-sm sm:text-base font-extrabold text-rose-400 leading-none">2PT MISS</span>
                   <span class="hidden sm:inline text-[10px] font-semibold text-rose-300/70 mt-0.5">Missed 2FG</span>
                 </button>
               </div>
 
               <!-- COLUMN 3: 3 PT (3-POINT FIELD GOAL) -->
-              <div class="flex flex-col gap-1.5 sm:gap-2 bg-arena-950/60 p-1.5 sm:p-2 rounded-xl border border-slate-800/80">
+              <div class="flex flex-col gap-1.5 bg-arena-950/60 p-1.5 sm:p-2 rounded-xl border border-slate-800/80">
                 <div class="text-center text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-slate-400">3 PT (3FG)</div>
                 <button onclick="triggerStat('3PM')"
-                  class="stat-btn-press flex-1 relative overflow-hidden rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-500/60 py-1.5 sm:py-3.5 px-1 sm:px-2 flex flex-col items-center justify-center transition shadow-sm">
-                  <span class="font-mono text-lg sm:text-2xl font-black text-emerald-400 leading-none">+3 PT</span>
-                  <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200/90 mt-0.5">Made</span>
+                  class="stat-btn-press relative overflow-hidden rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-500/60 py-2 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition shadow-sm">
+                  <span class="font-mono text-base sm:text-xl font-black text-emerald-400 leading-none">+3 PT</span>
+                  <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-200/90 mt-0.5">Made</span>
                   <span class="hidden sm:inline text-[9px] font-mono text-emerald-400/70 mt-0.5">[Key: 3]</span>
                 </button>
                 <button onclick="triggerStat('3PA_MISS')"
-                  class="stat-btn-press rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 py-2 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition">
-                  <span class="font-mono text-xs sm:text-base font-extrabold text-rose-400 leading-none">3PT MISS</span>
+                  class="stat-btn-press rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 py-3 sm:py-2.5 px-1 sm:px-2 flex flex-col items-center justify-center transition">
+                  <span class="font-mono text-sm sm:text-base font-extrabold text-rose-400 leading-none">3PT MISS</span>
                   <span class="hidden sm:inline text-[10px] font-semibold text-rose-300/70 mt-0.5">Missed 3FG</span>
                 </button>
               </div>
@@ -1343,14 +1343,31 @@
       const actualDelta = nextScore - prevScore;
       if (actualDelta === 0) return;
 
+      const onCourtPlayerIds = state.team.players.filter(pl => pl.onCourt).map(pl => pl.id);
       state.opponent.score = nextScore;
       state.team.players.forEach(pl => {
         if (pl.onCourt) {
           pl.stats.plusMinus = (pl.stats.plusMinus || 0) - actualDelta;
         }
       });
+
+      const eventId = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const scoreAfter = `${calcTeamScore()}-${state.opponent.score}`;
+      const labelDelta = actualDelta > 0 ? `+${actualDelta}` : `${actualDelta}`;
+
+      state.events.unshift({
+        id: eventId,
+        type: 'OPP_SCORE',
+        oppDelta: actualDelta,
+        onCourtPlayerIds,
+        period: state.game.period,
+        timestamp: formatVideoSeconds(state.game.videoSeconds),
+        scoreAfter
+      });
+
       saveState();
       renderAll();
+      showToast(`${state.opponent.name}: ${labelDelta} PTS`, actualDelta > 0 ? 'amber' : 'sky');
     }
 
     function renderSavedTeamsDropdowns() {
@@ -1875,6 +1892,29 @@
       if (idx === -1) return;
       const ev = state.events[idx];
 
+      // Handle reverting an Opponent Score adjustment event
+      if (ev.type === 'OPP_SCORE' || ev.statCode === 'OPP_SCORE') {
+        const oppDelta = Number(ev.oppDelta) || 0;
+        state.opponent.score = Math.max(0, state.opponent.score - oppDelta);
+
+        const affectedIds = Array.isArray(ev.onCourtPlayerIds)
+          ? ev.onCourtPlayerIds
+          : state.team.players.filter(pl => pl.onCourt).map(pl => pl.id);
+        affectedIds.forEach(pid => {
+          const courtPlayer = findPlayer(pid);
+          if (courtPlayer) {
+            courtPlayer.stats.plusMinus = (courtPlayer.stats.plusMinus || 0) + oppDelta;
+          }
+        });
+
+        state.events.splice(idx, 1);
+        saveState();
+        renderAll();
+        const revertedLabel = oppDelta > 0 ? `+${oppDelta}` : `${oppDelta}`;
+        showToast(`Undid ${state.opponent.name} ${revertedLabel} PTS`, 'amber');
+        return;
+      }
+
       const eventPlayer = findPlayer(ev.playerId);
       if (eventPlayer) {
         applyStatDelta(eventPlayer.stats, ev.statCode, -1);
@@ -2306,6 +2346,28 @@
       }
 
       panel.innerHTML = state.events.map(ev => {
+        if (ev.type === 'OPP_SCORE' || ev.statCode === 'OPP_SCORE') {
+          const oppDelta = Number(ev.oppDelta) || 0;
+          const labelDelta = oppDelta > 0 ? `+${oppDelta} PTS` : `${oppDelta} PTS`;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 hover:bg-arena-800/40 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded bg-arena-800 font-mono text-[11px] font-bold text-amber-400 shrink-0">${ev.period}</span>
+                <span class="font-mono text-[11px] text-sky-400 shrink-0">${ev.timestamp}</span>
+                <span class="font-bold text-slate-300 truncate">${state.opponent.name}</span>
+                <span class="font-semibold text-amber-400 shrink-0">— ${labelDelta}</span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="font-mono text-[11px] text-slate-400 hidden sm:inline">${ev.scoreAfter}</span>
+                <button onclick="deleteEventById('${ev.id}')" title="Undo Opponent Score"
+                  class="text-slate-500 hover:text-rose-400 font-bold px-1.5 py-0.5 rounded transition">
+                  ✕
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
         const stillOnRoster = Boolean(findPlayer(ev.playerId));
         const label = STAT_LABELS[ev.statCode] || ev.statCode;
         const isMake = ev.statCode === 'FTM' || ev.statCode === '2PM' || ev.statCode === '3PM';
