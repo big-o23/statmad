@@ -2953,4 +2953,120 @@
       );
       showToast('Saved JSON session backup!', 'sky');
     }
-// ... existing code ... -->
+
+    function handleJSONImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.state) {
+            state = {
+              ...createFreshGameState(),
+              ...parsed.state,
+              game: { ...createFreshGameState().game, ...(parsed.state.game || {}) },
+              opponent: { ...createFreshGameState().opponent, ...(parsed.state.opponent || {}) },
+              team: {
+                ...createFreshGameState().team,
+                ...(parsed.state.team || {}),
+                players: Array.isArray(parsed.state.team?.players)
+                  ? parsed.state.team.players.map(pl => ({
+                      ...pl,
+                      stats: { ...createEmptyStats(), ...(pl.stats || {}) }
+                    }))
+                  : [],
+                removedPlayersStats: Array.isArray(parsed.state.team?.removedPlayersStats)
+                  ? parsed.state.team.removedPlayersStats.map(rs => ({ ...createEmptyStats(), ...rs }))
+                  : []
+              },
+              events: Array.isArray(parsed.state.events) ? parsed.state.events : [],
+              shots: Array.isArray(parsed.state.shots) ? parsed.state.shots : [],
+              notes: Array.isArray(parsed.state.notes) ? parsed.state.notes : [],
+              generalNotes: typeof parsed.state.generalNotes === 'string' ? parsed.state.generalNotes : ''
+            };
+          }
+          if (Array.isArray(parsed.savedTeams)) {
+            savedTeams = parsed.savedTeams;
+            persistSavedTeams();
+          }
+          if (Array.isArray(parsed.gameHistory)) {
+            gameHistory = parsed.gameHistory;
+            persistGameHistory();
+          }
+          const firstPl = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+          ui.selectedPlayerId = firstPl ? firstPl.id : null;
+          ui.pendingStat = null;
+          saveState();
+          closeExportModal();
+          renderAll();
+          showToast('Restored JSON film session!', 'emerald');
+        } catch (err) {
+          showToast('Invalid JSON session file', 'rose');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // KEYBOARD SHORTCUTS & INITIALIZATION
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (e.key === '1' || e.key === '!') {
+        e.preventDefault();
+        triggerStat(e.shiftKey || e.key === '!' ? 'FTA_MISS' : 'FTM');
+      } else if (e.key === '2' || e.key === '@') {
+        e.preventDefault();
+        triggerStat(e.shiftKey || e.key === '@' ? '2PA_MISS' : '2PM');
+      } else if (e.key === '3' || e.key === '#') {
+        e.preventDefault();
+        triggerStat(e.shiftKey || e.key === '#' ? '3PA_MISS' : '3PM');
+      } else if (key === 'r') {
+        e.preventDefault();
+        triggerStat('DREB');
+      } else if (key === 'o') {
+        e.preventDefault();
+        triggerStat('OREB');
+      } else if (key === 'a') {
+        e.preventDefault();
+        triggerStat('AST');
+      } else if (key === 's') {
+        e.preventDefault();
+        triggerStat('STL');
+      } else if (key === 'b') {
+        e.preventDefault();
+        triggerStat('BLK');
+      } else if (key === 't') {
+        e.preventDefault();
+        triggerStat('TOV');
+      } else if (key === 'f') {
+        e.preventDefault();
+        triggerStat('PF');
+      } else if (key === 'z') {
+        e.preventDefault();
+        undoLastAction();
+      }
+    });
+
+    window.onload = function () {
+      loadSavedTeams();
+      loadGameHistory();
+      loadState();
+      const initialPlayer = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+      if (initialPlayer) {
+        ui.selectedPlayerId = initialPlayer.id;
+      }
+      if (window.innerWidth < 1024) {
+        setMobileNav('live');
+      }
+      renderAll();
+    };
+  </script>
+</body>
+</html>
