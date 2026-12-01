@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stat Mad — Basketball Video Review & Stat Tracker</title>
+  <title>Stat Mad — Single-Team Video Review & Stat Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,16 +19,15 @@
           },
           colors: {
             arena: {
-              950: '#090c12',
-              900: '#0f141e',
-              850: '#141b29',
-              800: '#1b2436',
-              700: '#273349',
+              950: '#090d16',
+              900: '#101726',
+              800: '#192338',
+              700: '#263450'
             }
           }
         }
       }
-    }
+    };
   </script>
   <style>
     * {
@@ -622,6 +620,7 @@
               <th class="py-2.5 px-2 text-right">BLK</th>
               <th class="py-2.5 px-2 text-right">TOV</th>
               <th class="py-2.5 px-2 text-right">PF</th>
+              <th class="py-2.5 px-2.5 text-right text-sky-300" title="Plus/Minus: Net team point differential while player is on court">+/-</th>
               <th class="py-2.5 px-3 text-right text-emerald-400" title="Efficiency Rating: (PTS + REB + AST + STL + BLK) - (Missed FG + Missed FT + TOV)">EFF</th>
             </tr>
           </thead>
@@ -895,141 +894,99 @@
     // =========================================================================
     // STAT MAD — SINGLE-TEAM VIDEO REVIEW ENGINE
     // =========================================================================
-    const STORAGE_KEY = 'filmroom_pro_single_team_v1';
-    const SAVED_TEAMS_KEY = 'filmroom_saved_teams_v1';
+    const STORAGE_KEY = 'stat_mad_single_team_v1';
+    const SAVED_TEAMS_KEY = 'stat_mad_saved_teams_v1';
     const FOUL_OUT_LIMIT = 5;
 
     const STAT_LABELS = {
-      'FTM': 'Free Throw Made (+1)',
-      'FTA_MISS': 'Free Throw Miss',
-      '2PM': '2PT Made (+2)',
-      '2PA_MISS': '2PT Miss',
-      '3PM': '3PT Made (+3)',
-      '3PA_MISS': '3PT Miss',
-      'OREB': 'Offensive Rebound',
-      'DREB': 'Defensive Rebound',
-      'AST': 'Assist',
-      'STL': 'Steal',
-      'BLK': 'Block',
-      'TOV': 'Turnover',
-      'PF': 'Personal Foul'
+      FTM: '+1 FT Made',
+      FTA_MISS: 'FT Missed',
+      '2PM': '+2 PT Made',
+      '2PA_MISS': '2PT Missed',
+      '3PM': '+3 PT Made',
+      '3PA_MISS': '3PT Missed',
+      OREB: 'Off. Rebound',
+      DREB: 'Def. Rebound',
+      AST: 'Assist',
+      STL: 'Steal',
+      BLK: 'Block',
+      TOV: 'Turnover',
+      PF: 'Personal Foul'
     };
 
     function createEmptyStats() {
       return {
-        ftm: 0, fta: 0,
-        fgm2: 0, fga2: 0,
-        fgm3: 0, fga3: 0,
-        oreb: 0, dreb: 0,
-        ast: 0, stl: 0, blk: 0,
-        tov: 0, pf: 0
+        ftm: 0,
+        fta: 0,
+        fgm2: 0,
+        fga2: 0,
+        fgm3: 0,
+        fga3: 0,
+        oreb: 0,
+        dreb: 0,
+        ast: 0,
+        stl: 0,
+        blk: 0,
+        tov: 0,
+        pf: 0,
+        plusMinus: 0
       };
     }
 
-    function getDefaultState() {
+    // =========================================================================
+    // STATE MANAGEMENT & LOCAL STORAGE
+    // =========================================================================
+    function createFreshGameState() {
       return {
-        team: {
-          profileId: '',
-          name: 'MY TEAM',
-          color: '#3b82f6',
-          players: [],
-          removedPlayersStats: [] // Preserves stats of removed players for accurate team totals
+        game: {
+          period: 'Q1',
+          videoSeconds: 0,
+          periodFouls: { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0, H1: 0, H2: 0 }
         },
         opponent: {
           name: 'OPPONENT',
           score: 0
         },
-        game: {
-          period: 'Q1',
-          videoSeconds: 0, // Video timestamp in seconds (00:00)
-          periodFouls: {
-            Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0, H1: 0, H2: 0
-          }
+        team: {
+          profileId: '',
+          name: 'MY TEAM',
+          color: '#3b82f6',
+          players: [],
+          removedPlayersStats: []
         },
-        events: [], // Chronological play-by-play & undo stack
-        shots: []   // { id, eventId, playerId, x, y, isThree, made, period }
+        events: [],
+        shots: []
       };
     }
 
-    function getDefaultSavedTeams() {
-      return [];
-    }
+    let state = createFreshGameState();
+    let savedTeams = [];
+    let timerInterval = null;
 
-    let savedTeams = loadSavedTeams();
-    let state = loadState();
-    let ui = {
-      selectedPlayerId: state.team.players.find(p => p.onCourt)?.id || state.team.players[0]?.id || null,
+    const ui = {
+      selectedPlayerId: null,
       pendingStat: null,
-      entryMode: 'pad', // 'pad' or 'court'
-      shotMadeToggle: true,
-      bottomTab: 'box', // 'box' or 'pbp'
-      mobileTab: 'live', // 'live', 'roster', or 'box'
-      videoTimerRunning: false,
-      videoTimerInterval: null,
+      entryMode: 'pad',
+      shotOutcomeMade: true,
+      bottomTab: 'box',
+      mobileNav: 'live',
       editRosterMode: false,
-      pendingSwitchTeamId: null,
+      pendingSwitchProfileId: null,
       pendingRemovePlayerId: null,
-      lastRemovedPlayerBackup: null
+      lastRemovedSnapshot: null
     };
-
-    // =========================================================================
-    // MOBILE ZERO-SCROLL VIEW SWITCHER
-    // =========================================================================
-    function setMobileNav(tab) {
-      ui.mobileTab = tab;
-      const liveGrid = document.getElementById('mobile-live-grid');
-      const rosterSec = document.getElementById('section-roster');
-      const consoleSec = document.getElementById('section-stat-console');
-      const boxPbpSec = document.getElementById('section-box-pbp');
-
-      const btnLive = document.getElementById('mob-nav-live');
-      const btnRoster = document.getElementById('mob-nav-roster');
-      const btnBox = document.getElementById('mob-nav-box');
-
-      const activeClass = 'flex items-center justify-center gap-1.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs transition shadow';
-      const inactiveClass = 'flex items-center justify-center gap-1.5 py-2 rounded-xl bg-arena-800 text-slate-300 font-bold text-xs transition';
-
-      btnLive.className = tab === 'live' ? activeClass : inactiveClass;
-      btnRoster.className = tab === 'roster' ? activeClass : inactiveClass;
-      btnBox.className = tab === 'box' ? activeClass : inactiveClass;
-
-      if (tab === 'live') {
-        liveGrid.classList.remove('hidden');
-        liveGrid.classList.add('flex');
-        rosterSec.classList.add('hidden');
-        rosterSec.classList.remove('flex');
-        consoleSec.classList.remove('hidden');
-        consoleSec.classList.add('flex');
-        boxPbpSec.classList.add('hidden');
-        boxPbpSec.classList.remove('flex');
-      } else if (tab === 'roster') {
-        liveGrid.classList.remove('hidden');
-        liveGrid.classList.add('flex');
-        rosterSec.classList.remove('hidden');
-        rosterSec.classList.add('flex');
-        consoleSec.classList.add('hidden');
-        consoleSec.classList.remove('flex');
-        boxPbpSec.classList.add('hidden');
-        boxPbpSec.classList.remove('flex');
-      } else {
-        liveGrid.classList.add('hidden');
-        liveGrid.classList.remove('flex');
-        boxPbpSec.classList.remove('hidden');
-        boxPbpSec.classList.add('flex');
-      }
-    }
 
     function loadSavedTeams() {
       try {
         const raw = localStorage.getItem(SAVED_TEAMS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            return parsed.filter(t => t.id !== 'team_default_varsity' && t.id !== 'team_default_jv');
-          }
-        }
-      } catch (e) {}
-      return [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        savedTeams = Array.isArray(parsed)
+          ? parsed.filter(t => t && t.id !== 'preset_home_varsity' && t.id !== 'preset_travel_elite')
+          : [];
+        persistSavedTeams();
+      } catch (e) {
+        savedTeams = [];
+      }
     }
 
     function persistSavedTeams() {
@@ -1038,33 +995,54 @@
       } catch (e) {}
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.team && Array.isArray(parsed.team.players)) {
-            if (parsed.team.profileId === 'team_default_varsity' && parsed.events && parsed.events.length === 0) {
-              return getDefaultState();
-            }
-            if (!Array.isArray(parsed.team.removedPlayersStats)) {
-              parsed.team.removedPlayersStats = [];
-            }
-            return parsed;
-          }
-        }
-      } catch (e) {}
-      return getDefaultState();
-    }
-
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
     }
 
-    function findPlayer(playerId) {
-      return state.team.players.find(p => p.id === playerId) || null;
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.team) return;
+
+        // Strip legacy pre-populated sample teams if untouched
+        if (parsed.team.profileId === 'preset_home_varsity' || parsed.team.profileId === 'preset_travel_elite') {
+          state = createFreshGameState();
+          saveState();
+          return;
+        }
+
+        state = {
+          ...createFreshGameState(),
+          ...parsed,
+          game: { ...createFreshGameState().game, ...(parsed.game || {}) },
+          opponent: { ...createFreshGameState().opponent, ...(parsed.opponent || {}) },
+          team: {
+            ...createFreshGameState().team,
+            ...(parsed.team || {}),
+            players: Array.isArray(parsed.team.players)
+              ? parsed.team.players.map(pl => ({
+                  ...pl,
+                  stats: { ...createEmptyStats(), ...(pl.stats || {}) }
+                }))
+              : [],
+            removedPlayersStats: Array.isArray(parsed.team.removedPlayersStats)
+              ? parsed.team.removedPlayersStats.map(rs => ({ ...createEmptyStats(), ...rs }))
+              : []
+          },
+          events: Array.isArray(parsed.events) ? parsed.events : [],
+          shots: Array.isArray(parsed.shots) ? parsed.shots : []
+        };
+      } catch (e) {
+        state = createFreshGameState();
+      }
+    }
+
+    function findPlayer(id) {
+      return state.team.players.find(pl => pl.id === id) || null;
     }
 
     function calcPlayerMetrics(s) {
@@ -1084,686 +1062,15 @@
 
     function calcTeamScore() {
       let total = 0;
-      state.team.players.forEach(p => {
-        total += (p.stats.ftm * 1) + (p.stats.fgm2 * 2) + (p.stats.fgm3 * 3);
+      state.team.players.forEach(pl => {
+        total += (pl.stats.ftm * 1) + (pl.stats.fgm2 * 2) + (pl.stats.fgm3 * 3);
       });
       (state.team.removedPlayersStats || []).forEach(rs => {
-        total += ((rs.ftm || 0) * 1) + ((rs.fgm2 || 0) * 2) + ((rs.fgm3 || 0) * 3);
+        total += (rs.ftm * 1) + (rs.fgm2 * 2) + (rs.fgm3 * 3);
       });
       return total;
     }
 
-    function formatVideoSeconds(sec) {
-      const safe = Math.max(0, Math.floor(Number(sec) || 0));
-      const hrs = Math.floor(safe / 3600);
-      const mins = Math.floor((safe % 3600) / 60);
-      const secs = safe % 60;
-      if (hrs > 0) {
-        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      }
-      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    }
-
-    function parseVideoTimestamp(str) {
-      const parts = String(str || '').trim().split(':').map(n => parseInt(n, 10));
-      if (parts.some(isNaN)) return null;
-      if (parts.length === 2) return (parts[0] * 60) + parts[1];
-      if (parts.length === 3) return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
-      if (parts.length === 1) return parts[0];
-      return null;
-    }
-
-    function renderAll() {
-      renderHeaderAndScoreboard();
-      renderSavedTeamsDropdown();
-      renderRosterLists();
-      renderSelectedPlayerHeader();
-      renderBoxScore();
-      renderPlayByPlay();
-      renderShotMarkers();
-    }
-
-    function renderHeaderAndScoreboard() {
-      const teamScore = calcTeamScore();
-      document.getElementById('team-score-display').textContent = teamScore;
-      document.getElementById('opp-score-display').textContent = state.opponent.score;
-      document.getElementById('team-name-input').value = state.team.name;
-      document.getElementById('opp-name-input').value = state.opponent.name;
-      document.getElementById('team-color-picker').value = state.team.color || '#3b82f6';
-      document.getElementById('roster-team-dot').style.backgroundColor = state.team.color || '#3b82f6';
-      document.getElementById('roster-team-title').textContent = `${state.team.name} ROSTER`;
-      document.getElementById('period-select').value = state.game.period;
-      document.getElementById('video-timestamp-input').value = formatVideoSeconds(state.game.videoSeconds);
-
-      const pFouls = state.game.periodFouls[state.game.period] || 0;
-      document.getElementById('team-period-fouls').textContent = pFouls;
-
-      const undoBtn = document.getElementById('undo-btn');
-      if (undoBtn) undoBtn.disabled = state.events.length === 0;
-    }
-
-    function updateTeamName(val) {
-      const cleaned = (val || '').trim().toUpperCase() || 'MY TEAM';
-      state.team.name = cleaned;
-      saveState();
-      renderHeaderAndScoreboard();
-    }
-
-    function updateTeamColor(hex) {
-      state.team.color = hex || '#3b82f6';
-      saveState();
-      renderHeaderAndScoreboard();
-    }
-
-    function updateOppName(val) {
-      state.opponent.name = (val || '').trim().toUpperCase() || 'OPPONENT';
-      saveState();
-    }
-
-    function adjustOppScore(delta) {
-      state.opponent.score = Math.max(0, state.opponent.score + delta);
-      saveState();
-      renderHeaderAndScoreboard();
-    }
-
-    function changePeriod(newPeriod) {
-      state.game.period = newPeriod;
-      if (typeof state.game.periodFouls[newPeriod] !== 'number') {
-        state.game.periodFouls[newPeriod] = 0;
-      }
-      saveState();
-      renderHeaderAndScoreboard();
-    }
-
-    function updateVideoTimestampFromInput(val) {
-      const parsed = parseVideoTimestamp(val);
-      if (parsed !== null) {
-        state.game.videoSeconds = Math.max(0, parsed);
-        saveState();
-      }
-      document.getElementById('video-timestamp-input').value = formatVideoSeconds(state.game.videoSeconds);
-    }
-
-    function stepVideoTimestamp(deltaSec) {
-      state.game.videoSeconds = Math.max(0, (state.game.videoSeconds || 0) + deltaSec);
-      saveState();
-      document.getElementById('video-timestamp-input').value = formatVideoSeconds(state.game.videoSeconds);
-    }
-
-    function toggleVideoTimer() {
-      const icon = document.getElementById('video-timer-icon');
-      if (ui.videoTimerRunning) {
-        ui.videoTimerRunning = false;
-        clearInterval(ui.videoTimerInterval);
-        ui.videoTimerInterval = null;
-        if (icon) {
-          icon.classList.remove('text-amber-400');
-          icon.classList.add('text-emerald-400');
-          icon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
-        }
-      } else {
-        ui.videoTimerRunning = true;
-        if (icon) {
-          icon.classList.remove('text-emerald-400');
-          icon.classList.add('text-amber-400');
-          icon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
-        }
-        ui.videoTimerInterval = setInterval(() => {
-          state.game.videoSeconds = (state.game.videoSeconds || 0) + 1;
-          const inp = document.getElementById('video-timestamp-input');
-          if (inp && document.activeElement !== inp) {
-            inp.value = formatVideoSeconds(state.game.videoSeconds);
-          }
-        }, 1000);
-      }
-    }
-
-    // =========================================================================
-    // MULTI-TEAM SAVING, SWITCHING, CREATING & DELETING
-    // =========================================================================
-    function renderSavedTeamsDropdown() {
-      const selectDesktop = document.getElementById('saved-teams-select');
-      const deleteBtnDesktop = document.getElementById('delete-team-profile-btn');
-      const selectMobile = document.getElementById('saved-teams-select-mobile');
-      const deleteBtnMobile = document.getElementById('delete-team-profile-btn-mobile');
-
-      const activeId = state.team.profileId || '';
-      let optionsHtml = `<option value="">${activeId ? '-- Switch Team --' : 'Unsaved Roster*'}</option>`;
-      savedTeams.forEach(t => {
-        const selected = t.id === activeId ? 'selected' : '';
-        optionsHtml += `<option value="${t.id}" ${selected}>${t.name} (${t.players.length})</option>`;
-      });
-
-      const hasMatchingSaved = savedTeams.some(t => t.id === activeId);
-
-      if (selectDesktop) selectDesktop.innerHTML = optionsHtml;
-      if (deleteBtnDesktop) deleteBtnDesktop.disabled = !hasMatchingSaved;
-      if (selectMobile) selectMobile.innerHTML = optionsHtml;
-      if (deleteBtnMobile) deleteBtnMobile.disabled = !hasMatchingSaved;
-    }
-
-    function saveCurrentTeamProfile(forceNew = false, customName = null) {
-      const existingIdx = !forceNew && state.team.profileId
-        ? savedTeams.findIndex(t => t.id === state.team.profileId)
-        : -1;
-
-      if (existingIdx === -1 && !customName) {
-        openSaveTeamAsModal();
-        return;
-      }
-
-      const rosterSnapshot = state.team.players.map(p => ({
-        num: p.num,
-        name: p.name,
-        pos: p.pos,
-        onCourt: p.onCourt
-      }));
-
-      if (existingIdx !== -1) {
-        savedTeams[existingIdx] = {
-          ...savedTeams[existingIdx],
-          name: state.team.name,
-          color: state.team.color,
-          players: rosterSnapshot
-        };
-        persistSavedTeams();
-        renderSavedTeamsDropdown();
-        showToast(`Saved changes to "${savedTeams[existingIdx].name}"!`, 'emerald');
-      } else {
-        const cleanName = (customName || state.team.name || 'NEW TEAM').trim().toUpperCase();
-        const newId = 'team_' + Date.now();
-        state.team.name = cleanName;
-        state.team.profileId = newId;
-        savedTeams.push({
-          id: newId,
-          name: cleanName,
-          color: state.team.color,
-          players: rosterSnapshot
-        });
-        persistSavedTeams();
-        saveState();
-        renderAll();
-        showToast(`Saved new team profile "${cleanName}"!`, 'emerald');
-      }
-    }
-
-    function openSaveTeamAsModal() {
-      const inp = document.getElementById('save-team-name-input');
-      inp.value = state.team.name || '';
-      document.getElementById('save-team-modal').classList.remove('hidden');
-      setTimeout(() => inp.focus(), 50);
-    }
-
-    function closeSaveTeamAsModal() {
-      document.getElementById('save-team-modal').classList.add('hidden');
-    }
-
-    function confirmSaveTeamAs(e) {
-      e.preventDefault();
-      const nameVal = document.getElementById('save-team-name-input').value.trim();
-      if (!nameVal) return;
-      closeSaveTeamAsModal();
-      saveCurrentTeamProfile(true, nameVal);
-    }
-
-    function handleTeamProfileSelect(profileId) {
-      if (!profileId || profileId === state.team.profileId) return;
-      const target = savedTeams.find(t => t.id === profileId);
-      if (!target) return;
-
-      ui.pendingSwitchTeamId = profileId;
-      if (state.events.length > 0 || state.opponent.score > 0) {
-        document.getElementById('switch-team-target-name').textContent = target.name;
-        document.getElementById('switch-team-modal').classList.remove('hidden');
-      } else {
-        executeTeamProfileSwitch(true);
-      }
-    }
-
-    function cancelTeamProfileSwitch() {
-      ui.pendingSwitchTeamId = null;
-      document.getElementById('switch-team-modal').classList.add('hidden');
-      renderSavedTeamsDropdown();
-    }
-
-    function executeTeamProfileSwitch(resetStats) {
-      const target = savedTeams.find(t => t.id === ui.pendingSwitchTeamId);
-      document.getElementById('switch-team-modal').classList.add('hidden');
-      ui.pendingSwitchTeamId = null;
-      if (!target) return;
-
-      state.team.profileId = target.id;
-      state.team.name = target.name;
-      state.team.color = target.color || '#3b82f6';
-      state.team.players = target.players.map((p, i) => ({
-        id: `p_${Date.now()}_${i}`,
-        num: p.num,
-        name: p.name,
-        pos: p.pos || 'PG',
-        onCourt: Boolean(p.onCourt),
-        stats: createEmptyStats()
-      }));
-      state.team.removedPlayersStats = [];
-
-      if (resetStats) {
-        if (ui.videoTimerRunning) toggleVideoTimer();
-        state.opponent.score = 0;
-        state.game.period = 'Q1';
-        state.game.videoSeconds = 0;
-        state.game.periodFouls = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0, H1: 0, H2: 0 };
-        state.events = [];
-        state.shots = [];
-      }
-
-      ui.selectedPlayerId = state.team.players.find(p => p.onCourt)?.id || state.team.players[0]?.id || null;
-      ui.pendingStat = null;
-      clearPendingStat();
-      saveState();
-      renderAll();
-      showToast(`Loaded team "${target.name}"`, 'emerald');
-    }
-
-    function createBlankTeamProfile() {
-      state.team.profileId = '';
-      state.team.name = 'NEW TEAM';
-      state.team.color = '#f59e0b';
-      state.team.players = [];
-      state.team.removedPlayersStats = [];
-      ui.selectedPlayerId = null;
-      ui.pendingStat = null;
-      clearPendingStat();
-      saveState();
-      renderAll();
-      const form = document.getElementById('add-player-form');
-      if (form && form.classList.contains('hidden')) toggleAddPlayerForm();
-      showToast('Created blank roster — add your players!', 'amber');
-    }
-
-    function openDeleteTeamModal() {
-      const target = savedTeams.find(t => t.id === state.team.profileId);
-      if (!target) return;
-      document.getElementById('delete-team-target-name').textContent = target.name;
-      document.getElementById('delete-team-modal').classList.remove('hidden');
-    }
-
-    function closeDeleteTeamModal() {
-      document.getElementById('delete-team-modal').classList.add('hidden');
-    }
-
-    function confirmDeleteTeamProfile() {
-      const idx = savedTeams.findIndex(t => t.id === state.team.profileId);
-      if (idx !== -1) {
-        const removedName = savedTeams[idx].name;
-        savedTeams.splice(idx, 1);
-        persistSavedTeams();
-        state.team.profileId = '';
-        saveState();
-        renderSavedTeamsDropdown();
-        showToast(`Deleted saved team "${removedName}"`, 'amber');
-      }
-      closeDeleteTeamModal();
-    }
-
-    // =========================================================================
-    // ROSTER RENDERING, INLINE EDITING & PLAYER REMOVAL
-    // =========================================================================
-    function toggleEditRosterMode() {
-      ui.editRosterMode = !ui.editRosterMode;
-      const btn = document.getElementById('edit-roster-toggle-btn');
-      if (btn) {
-        btn.textContent = ui.editRosterMode ? 'Done Editing' : 'Edit Roster';
-        btn.className = ui.editRosterMode
-          ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs transition'
-          : 'px-2.5 py-1.5 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-300 border border-slate-700 text-xs font-bold transition';
-      }
-      renderRosterLists();
-    }
-
-    function toggleAddPlayerForm() {
-      const form = document.getElementById('add-player-form');
-      form.classList.toggle('hidden');
-      if (!form.classList.contains('hidden')) {
-        const onCourtCount = state.team.players.filter(p => p.onCourt).length;
-        document.getElementById('new-player-oncourt').checked = onCourtCount < 5;
-        document.getElementById('new-player-num').focus();
-      }
-    }
-
-    function handleAddPlayer(e) {
-      e.preventDefault();
-      const num = document.getElementById('new-player-num').value.trim();
-      const name = document.getElementById('new-player-name').value.trim();
-      const pos = document.getElementById('new-player-pos').value;
-      const wantOnCourt = document.getElementById('new-player-oncourt').checked;
-      if (!num || !name) return;
-
-      const onCourtCount = state.team.players.filter(p => p.onCourt).length;
-      const putOnCourt = wantOnCourt && onCourtCount < 5;
-      if (wantOnCourt && onCourtCount >= 5) {
-        showToast('Court already has 5 players — added to Bench.', 'amber');
-      }
-
-      const newPlayer = {
-        id: 'p_' + Date.now(),
-        num,
-        name,
-        pos,
-        onCourt: putOnCourt,
-        stats: createEmptyStats()
-      };
-      state.team.players.push(newPlayer);
-      if (!ui.selectedPlayerId) ui.selectedPlayerId = newPlayer.id;
-
-      document.getElementById('new-player-num').value = '';
-      document.getElementById('new-player-name').value = '';
-      document.getElementById('add-player-form').classList.add('hidden');
-
-      saveState();
-      renderAll();
-      showToast(`Added #${num} ${name}`, 'emerald');
-    }
-
-    // =========================================================================
-    // BULK ROSTER IMPORTER (PLAYHQ / COPY-PASTE)
-    // =========================================================================
-    function openBulkImportModal() {
-      document.getElementById('import-team-name').value = 'VIKINGS';
-      document.getElementById('import-roster-text').value = '';
-      document.getElementById('bulk-import-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('import-roster-text').focus(), 50);
-    }
-
-    function closeBulkImportModal() {
-      document.getElementById('bulk-import-modal').classList.add('hidden');
-    }
-
-    function parsePastedRoster(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const parsedPlayers = [];
-      let pendingNum = null;
-
-      for (const line of lines) {
-        // Ignore common PlayHQ table headers or stat-only tokens
-        if (/^(player|players|no\.?|#|pts|points|fouls|pf|ft|2pt|3pt|fg|starter|bench|substitutes|coach|team)$/i.test(line)) {
-          continue;
-        }
-        // Match standalone jersey number on its own line (common when copying PlayHQ tables)
-        const standaloneNum = line.match(/^#?(\d{1,3})$/);
-        if (standaloneNum) {
-          pendingNum = standaloneNum[1];
-          continue;
-        }
-        // Match "#12 Player Name" or "12 Player Name" or "12 - Player Name"
-        const numFirst = line.match(/^#?(\d{1,3})[\s.\-:\t]+([A-Za-z][A-Za-z\s.'-]+?)(?:\s+\d.*)?$/);
-        if (numFirst) {
-          parsedPlayers.push({ num: numFirst[1], name: numFirst[2].trim() });
-          pendingNum = null;
-          continue;
-        }
-        // Match "Player Name #12" or "Player Name (12)"
-        const nameFirst = line.match(/^([A-Za-z][A-Za-z\s.'-]+?)\s+[#(]?(\d{1,3})\)?$/);
-        if (nameFirst) {
-          parsedPlayers.push({ num: nameFirst[2], name: nameFirst[1].trim() });
-          pendingNum = null;
-          continue;
-        }
-        // Plain name line (uses pending standalone jersey number if present, otherwise auto-numbers)
-        const plainName = line.match(/^([A-Za-z][A-Za-z\s.'-]{1,28})$/);
-        if (plainName) {
-          parsedPlayers.push({
-            num: pendingNum || String(parsedPlayers.length + 1),
-            name: plainName[1].trim()
-          });
-          pendingNum = null;
-        }
-      }
-      return parsedPlayers;
-    }
-
-    function confirmBulkImportRoster(e) {
-      e.preventDefault();
-      const teamName = (document.getElementById('import-team-name').value || 'VIKINGS').trim().toUpperCase();
-      const teamColor = document.getElementById('import-team-color').value || '#dc2626';
-      const rawText = document.getElementById('import-roster-text').value;
-
-      const imported = parsePastedRoster(rawText);
-      if (imported.length === 0) {
-        showToast('Could not detect any players. Paste lines like "#4 Liam Smith".', 'amber');
-        return;
-      }
-
-      if (ui.videoTimerRunning) toggleVideoTimer();
-      state.team.name = teamName;
-      state.team.color = teamColor;
-      state.team.players = imported.map((p, idx) => ({
-        id: `p_${Date.now()}_${idx}`,
-        num: p.num,
-        name: p.name.slice(0, 22),
-        pos: ['PG', 'SG', 'SF', 'PF', 'C'][idx % 5],
-        onCourt: idx < 5,
-        stats: createEmptyStats()
-      }));
-      state.team.removedPlayersStats = [];
-      state.opponent.score = 0;
-      state.game.period = 'Q1';
-      state.game.videoSeconds = 0;
-      state.game.periodFouls = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0, H1: 0, H2: 0 };
-      state.events = [];
-      state.shots = [];
-
-      ui.selectedPlayerId = state.team.players[0]?.id || null;
-      clearPendingStat();
-      closeBulkImportModal();
-      saveCurrentTeamProfile(true, teamName);
-      showToast(`Imported & saved ${imported.length} players for ${teamName}!`, 'emerald');
-    }
-
-    function togglePlayerLineup(playerId, event) {
-      if (event) event.stopPropagation();
-      const p = findPlayer(playerId);
-      if (!p) return;
-
-      if (p.onCourt) {
-        p.onCourt = false;
-      } else {
-        const onCourtCount = state.team.players.filter(pl => pl.onCourt).length;
-        if (onCourtCount >= 5) {
-          showToast('Max 5 players on court! Sub someone out first.', 'amber');
-          return;
-        }
-        p.onCourt = true;
-        ui.selectedPlayerId = p.id;
-      }
-      saveState();
-      renderAll();
-    }
-
-    function requestRemovePlayer(playerId, event) {
-      if (event) event.stopPropagation();
-      const p = findPlayer(playerId);
-      if (!p) return;
-
-      const hasAnyStats = Object.values(p.stats).some(v => v > 0);
-      if (hasAnyStats) {
-        ui.pendingRemovePlayerId = playerId;
-        document.getElementById('remove-player-target-name').textContent = `#${p.num} ${p.name}`;
-        document.getElementById('remove-player-modal').classList.remove('hidden');
-      } else {
-        executeRemovePlayer(playerId, true);
-      }
-    }
-
-    function closeRemovePlayerModal() {
-      ui.pendingRemovePlayerId = null;
-      document.getElementById('remove-player-modal').classList.add('hidden');
-    }
-
-    function confirmRemovePlayerWithStats() {
-      if (ui.pendingRemovePlayerId) {
-        executeRemovePlayer(ui.pendingRemovePlayerId, false);
-      }
-      closeRemovePlayerModal();
-    }
-
-    function executeRemovePlayer(playerId, allowUndoToast) {
-      const idx = state.team.players.findIndex(p => p.id === playerId);
-      if (idx === -1) return;
-      const removed = state.team.players[idx];
-
-      if (Object.values(removed.stats).some(v => v > 0)) {
-        state.team.removedPlayersStats.push({ ...removed.stats });
-        state.events.forEach(ev => {
-          if (ev.playerId === playerId && !ev.playerName.includes('(Removed Player)')) {
-            ev.playerName = `${ev.playerName} (Removed Player)`;
-          }
-        });
-      }
-
-      state.team.players.splice(idx, 1);
-      if (ui.selectedPlayerId === playerId) {
-        ui.selectedPlayerId = state.team.players.find(p => p.onCourt)?.id || state.team.players[0]?.id || null;
-      }
-
-      saveState();
-      renderAll();
-
-      if (allowUndoToast) {
-        ui.lastRemovedPlayerBackup = { player: removed, index: idx };
-        showToastWithUndo(`Removed #${removed.num} ${removed.name}`, () => {
-          if (!ui.lastRemovedPlayerBackup) return;
-          state.team.players.splice(ui.lastRemovedPlayerBackup.index, 0, ui.lastRemovedPlayerBackup.player);
-          ui.selectedPlayerId = ui.lastRemovedPlayerBackup.player.id;
-          ui.lastRemovedPlayerBackup = null;
-          saveState();
-          renderAll();
-        });
-      } else {
-        showToast(`Removed #${removed.num} ${removed.name}`, 'amber');
-      }
-    }
-
-    function selectPlayer(playerId) {
-      ui.selectedPlayerId = playerId;
-      if (ui.pendingStat) {
-        const code = ui.pendingStat;
-        clearPendingStat();
-        recordStatForPlayer(playerId, code);
-        return;
-      }
-      renderRosterLists();
-      renderSelectedPlayerHeader();
-    }
-
-    function renderPlayerCard(p) {
-      const m = calcPlayerMetrics(p.stats);
-      const isSelected = ui.selectedPlayerId === p.id;
-      const fouledOut = p.stats.pf >= FOUL_OUT_LIMIT;
-
-      return `
-        <div onclick="selectPlayer('${p.id}')"
-          class="cursor-pointer rounded-xl px-2.5 py-2 border transition flex items-center justify-between gap-2 ${
-            isSelected
-              ? 'bg-arena-800 border-amber-500 active-player-glow'
-              : 'bg-arena-950/80 border-slate-800 hover:border-slate-700'
-          }">
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            ${ui.editRosterMode ? `
-              <input type="text" value="${p.num}" maxlength="3" onclick="event.stopPropagation()"
-                onchange="updatePlayerField('${p.id}', 'num', this.value)"
-                class="w-10 bg-arena-900 border border-slate-700 rounded px-1.5 py-0.5 font-mono text-xs font-extrabold text-amber-400 text-center">
-              <input type="text" value="${p.name}" maxlength="22" onclick="event.stopPropagation()"
-                onchange="updatePlayerField('${p.id}', 'name', this.value)"
-                class="min-w-0 flex-1 bg-arena-900 border border-slate-700 rounded px-2 py-0.5 text-xs font-bold text-white">
-            ` : `
-              <span class="font-mono text-xs font-extrabold px-2 py-1 rounded-lg ${isSelected ? 'bg-amber-500 text-slate-950' : 'bg-arena-800 text-amber-400'} shrink-0">
-                #${p.num}
-              </span>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-bold text-xs text-white truncate">${p.name}</span>
-                  <span class="text-[10px] font-bold text-slate-500">${p.pos}</span>
-                  ${fouledOut ? '<span class="text-[9px] font-extrabold px-1 rounded bg-rose-500/20 text-rose-400">FOUL OUT</span>' : ''}
-                </div>
-                <div class="text-[10px] text-slate-400 font-mono tabular-nums">
-                  ${m.pts} PTS • ${m.reb} REB • ${p.stats.ast} AST • ${p.stats.pf} PF
-                </div>
-              </div>
-            `}
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="togglePlayerLineup('${p.id}', event)"
-              class="px-2 py-1 rounded-lg text-[10px] font-extrabold uppercase transition ${
-                p.onCourt
-                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
-                  : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40'
-              }">
-              ${p.onCourt ? 'SUB' : 'IN'}
-            </button>
-            <button onclick="requestRemovePlayer('${p.id}', event)" title="Remove player"
-              class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 text-xs font-bold transition">
-              ✕
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderRosterLists() {
-      const onCourtPlayers = state.team.players.filter(p => p.onCourt);
-      const benchPlayers = state.team.players.filter(p => !p.onCourt);
-
-      document.getElementById('total-roster-count').textContent = state.team.players.length;
-      document.getElementById('oncourt-count').textContent = onCourtPlayers.length;
-      document.getElementById('bench-count').textContent = benchPlayers.length;
-
-      const onCourtContainer = document.getElementById('oncourt-list');
-      const mobileQuickBar = document.getElementById('mobile-quick-player-bar');
-
-      if (mobileQuickBar) {
-        if (onCourtPlayers.length === 0) {
-          mobileQuickBar.innerHTML = `
-            <button onclick="setMobileNav('roster')" class="col-span-5 py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold text-center">
-              No players on court — Tap here to add or sub in players
-            </button>
-          `;
-        } else {
-          mobileQuickBar.innerHTML = onCourtPlayers.map(p => {
-            const m = calcPlayerMetrics(p.stats);
-            const isSelected = ui.selectedPlayerId === p.id;
-            const shortName = p.name.includes('.') ? p.name.split('.')[1].trim() : p.name.split(' ')[0];
-            return `
-              <button onclick="selectPlayer('${p.id}')"
-                class="rounded-xl py-1.5 px-1 flex flex-col items-center justify-center border transition min-w-0 ${
-                  isSelected
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow-md shadow-amber-500/25'
-                    : 'bg-arena-950 text-slate-200 border-slate-800 hover:bg-arena-800'
-                }">
-                <span class="font-mono text-xs font-black leading-tight">#${p.num}</span>
-                <span class="text-[10px] font-bold truncate max-w-full px-0.5 leading-tight">${shortName}</span>
-                <span class="text-[9px] font-mono tabular-nums leading-tight ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-400'}">${m.pts}P</span>
-              </button>
-            `;
-          }).join('');
-        }
-      }
-
-      if (onCourtPlayers.length === 0) {
-        onCourtContainer.innerHTML = `<div class="text-xs text-slate-500 italic px-2 py-2.5 bg-arena-950/60 rounded-xl border border-slate-800/70">No active players on court. Click <strong class="text-slate-300">Add Player</strong> or <strong class="text-emerald-400">IN</strong> from bench.</div>`;
-      } else {
-        onCourtContainer.innerHTML = onCourtPlayers.map(renderPlayerCard).join('');
-      }
-
-      const benchContainer = document.getElementById('bench-list');
-      if (benchPlayers.length === 0) {
-        benchContainer.innerHTML = `<div class="text-xs text-slate-500 italic px-2 py-2">No players on bench.</div>`;
-      } else {
-        benchContainer.innerHTML = benchPlayers.map(renderPlayerCard).join('');
-      }
-    }
-
-    // =========================================================================
-    // STAT RECORDING, UNDO & EVENT DELETION
-    // =========================================================================
     function applyStatDelta(statsObj, statCode, delta) {
       switch (statCode) {
         case 'FTM':
@@ -1811,31 +1118,615 @@
       }
     }
 
-    function triggerStat(statCode, shotData = null) {
-      const player = findPlayer(ui.selectedPlayerId);
-      if (!player) {
-        ui.pendingStat = statCode;
-        const banner = document.getElementById('pending-stat-banner');
-        const label = document.getElementById('pending-stat-label');
-        if (label) label.textContent = STAT_LABELS[statCode] || statCode;
-        if (banner) banner.classList.remove('hidden');
-        showToast(`Select a player to assign ${STAT_LABELS[statCode]}`, 'amber');
+    // =========================================================================
+    // TOAST & UI HELPERS
+    // =========================================================================
+    function showToast(message, tone = 'slate', actionLabel = null, actionFn = null) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const toneMap = {
+        emerald: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        amber: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        rose: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        sky: 'bg-sky-950/95 border-sky-500/60 text-sky-200',
+        slate: 'bg-arena-800/95 border-slate-600 text-slate-100'
+      };
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-xs font-bold shadow-xl transition-all ${toneMap[tone] || toneMap.slate}`;
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+      el.appendChild(textSpan);
+
+      if (actionLabel && typeof actionFn === 'function') {
+        const btn = document.createElement('button');
+        btn.className = 'px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-extrabold underline';
+        btn.textContent = actionLabel;
+        btn.onclick = () => {
+          actionFn();
+          el.remove();
+        };
+        el.appendChild(btn);
+      }
+
+      container.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode) el.remove();
+      }, 3200);
+    }
+
+    function formatVideoSeconds(sec) {
+      const total = Math.max(0, Math.floor(Number(sec) || 0));
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateVideoTimestampFromInput(val) {
+      const parts = String(val || '').trim().split(':').map(n => parseInt(n, 10));
+      if (parts.some(isNaN)) {
+        document.getElementById('video-timestamp-input').value = formatVideoSeconds(state.game.videoSeconds);
         return;
       }
-      recordStatForPlayer(player.id, statCode, shotData);
+      let sec = 0;
+      if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+      else if (parts.length === 2) sec = parts[0] * 60 + parts[1];
+      else if (parts.length === 1) sec = parts[0];
+      state.game.videoSeconds = Math.max(0, sec);
+      document.getElementById('video-timestamp-input').value = formatVideoSeconds(state.game.videoSeconds);
+      saveState();
+    }
+
+    function stepVideoTimestamp(deltaSec) {
+      state.game.videoSeconds = Math.max(0, (state.game.videoSeconds || 0) + deltaSec);
+      document.getElementById('video-timestamp-input').value = formatVideoSeconds(state.game.videoSeconds);
+      saveState();
+    }
+
+    function toggleVideoTimer() {
+      const icon = document.getElementById('video-timer-icon');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        if (icon) {
+          icon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>';
+          icon.classList.remove('text-amber-400');
+          icon.classList.add('text-emerald-400');
+        }
+      } else {
+        timerInterval = setInterval(() => {
+          state.game.videoSeconds = (state.game.videoSeconds || 0) + 1;
+          const inp = document.getElementById('video-timestamp-input');
+          if (inp && document.activeElement !== inp) {
+            inp.value = formatVideoSeconds(state.game.videoSeconds);
+          }
+        }, 1000);
+        if (icon) {
+          icon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+          icon.classList.remove('text-emerald-400');
+          icon.classList.add('text-amber-400');
+        }
+      }
+    }
+
+    // =========================================================================
+    // TEAM PROFILE & SCOREBOARD CONTROLS
+    // =========================================================================
+    function updateTeamName(val) {
+      const clean = String(val || '').trim().toUpperCase() || 'MY TEAM';
+      state.team.name = clean;
+      saveState();
+      renderAll();
+    }
+
+    function updateTeamColor(hex) {
+      state.team.color = hex || '#3b82f6';
+      saveState();
+      renderAll();
+    }
+
+    function updateOppName(val) {
+      state.opponent.name = String(val || '').trim().toUpperCase() || 'OPPONENT';
+      saveState();
+    }
+
+    function changePeriod(p) {
+      state.game.period = p;
+      saveState();
+      renderAll();
+    }
+
+    function adjustOppScore(delta) {
+      const prevScore = state.opponent.score;
+      const nextScore = Math.max(0, prevScore + delta);
+      const actualDelta = nextScore - prevScore;
+      if (actualDelta === 0) return;
+
+      state.opponent.score = nextScore;
+      state.team.players.forEach(pl => {
+        if (pl.onCourt) {
+          pl.stats.plusMinus = (pl.stats.plusMinus || 0) - actualDelta;
+        }
+      });
+      saveState();
+      renderAll();
+    }
+
+    function renderSavedTeamsDropdowns() {
+      const optionsHtml = `<option value="">Unsaved Roster</option>` + savedTeams.map(t =>
+        `<option value="${t.id}" ${state.team.profileId === t.id ? 'selected' : ''}>${t.name} (${t.players.length})</option>`
+      ).join('');
+
+      const deskSel = document.getElementById('saved-teams-select');
+      const mobSel = document.getElementById('saved-teams-select-mobile');
+      if (deskSel) deskSel.innerHTML = optionsHtml;
+      if (mobSel) mobSel.innerHTML = optionsHtml;
+
+      const hasProfile = Boolean(state.team.profileId && savedTeams.some(t => t.id === state.team.profileId));
+      const delBtn = document.getElementById('delete-team-profile-btn');
+      const delBtnMob = document.getElementById('delete-team-profile-btn-mobile');
+      if (delBtn) delBtn.disabled = !hasProfile;
+      if (delBtnMob) delBtnMob.disabled = !hasProfile;
+    }
+
+    function saveCurrentTeamProfile(forceNew = false, customName = null) {
+      const existingIdx = !forceNew && state.team.profileId
+        ? savedTeams.findIndex(t => t.id === state.team.profileId)
+        : -1;
+
+      const rosterSnapshot = state.team.players.map(pl => ({
+        num: pl.num,
+        name: pl.name,
+        pos: pl.pos,
+        onCourt: Boolean(pl.onCourt)
+      }));
+
+      if (existingIdx !== -1) {
+        savedTeams[existingIdx] = {
+          ...savedTeams[existingIdx],
+          name: customName || state.team.name,
+          color: state.team.color,
+          players: rosterSnapshot
+        };
+        persistSavedTeams();
+        saveState();
+        renderSavedTeamsDropdowns();
+        showToast(`Updated "${savedTeams[existingIdx].name}"!`, 'emerald');
+      } else {
+        openSaveTeamAsModal();
+      }
+    }
+
+    function openSaveTeamAsModal() {
+      const modal = document.getElementById('save-team-modal');
+      const inp = document.getElementById('save-team-name-input');
+      if (inp) inp.value = state.team.name || '';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => inp && inp.focus(), 50);
+    }
+
+    function closeSaveTeamAsModal() {
+      document.getElementById('save-team-modal')?.classList.add('hidden');
+    }
+
+    function confirmSaveTeamAs(e) {
+      e.preventDefault();
+      const inp = document.getElementById('save-team-name-input');
+      const profileName = String(inp?.value || '').trim().toUpperCase();
+      if (!profileName) return;
+
+      const newId = 'team_' + Date.now();
+      state.team.name = profileName;
+      state.team.profileId = newId;
+
+      savedTeams.push({
+        id: newId,
+        name: profileName,
+        color: state.team.color,
+        players: state.team.players.map(pl => ({
+          num: pl.num,
+          name: pl.name,
+          pos: pl.pos,
+          onCourt: Boolean(pl.onCourt)
+        }))
+      });
+
+      persistSavedTeams();
+      saveState();
+      closeSaveTeamAsModal();
+      renderAll();
+      showToast(`Saved team "${profileName}"!`, 'emerald');
+    }
+
+    function createBlankTeamProfile() {
+      state = createFreshGameState();
+      ui.selectedPlayerId = null;
+      ui.pendingStat = null;
+      saveState();
+      renderAll();
+      showToast('Started blank team roster', 'sky');
+    }
+
+    function handleTeamProfileSelect(profileId) {
+      if (!profileId) {
+        state.team.profileId = '';
+        saveState();
+        renderSavedTeamsDropdowns();
+        return;
+      }
+      const target = savedTeams.find(t => t.id === profileId);
+      if (!target) return;
+
+      if (state.events.length > 0 || state.opponent.score > 0) {
+        ui.pendingSwitchProfileId = profileId;
+        document.getElementById('switch-team-target-name').textContent = target.name;
+        document.getElementById('switch-team-modal').classList.remove('hidden');
+      } else {
+        applyTeamProfile(target, true);
+      }
+    }
+
+    function cancelTeamProfileSwitch() {
+      ui.pendingSwitchProfileId = null;
+      document.getElementById('switch-team-modal').classList.add('hidden');
+      renderSavedTeamsDropdowns();
+    }
+
+    function executeTeamProfileSwitch(resetGameStats) {
+      const target = savedTeams.find(t => t.id === ui.pendingSwitchProfileId);
+      ui.pendingSwitchProfileId = null;
+      document.getElementById('switch-team-modal').classList.add('hidden');
+      if (target) applyTeamProfile(target, resetGameStats);
+    }
+
+    function applyTeamProfile(profile, resetGameStats) {
+      if (resetGameStats) {
+        const fresh = createFreshGameState();
+        state.game = fresh.game;
+        state.opponent = fresh.opponent;
+        state.events = [];
+        state.shots = [];
+      }
+      state.team = {
+        profileId: profile.id,
+        name: profile.name,
+        color: profile.color || '#3b82f6',
+        players: (profile.players || []).map((pl, idx) => ({
+          id: 'pl_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          num: pl.num,
+          name: pl.name,
+          pos: pl.pos || 'G',
+          onCourt: Boolean(pl.onCourt),
+          stats: createEmptyStats()
+        })),
+        removedPlayersStats: []
+      };
+      const firstCourt = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+      ui.selectedPlayerId = firstCourt ? firstCourt.id : null;
+      ui.pendingStat = null;
+      saveState();
+      renderAll();
+      showToast(`Loaded "${profile.name}"`, 'emerald');
+    }
+
+    function openDeleteTeamModal() {
+      const target = savedTeams.find(t => t.id === state.team.profileId);
+      if (!target) return;
+      document.getElementById('delete-team-target-name').textContent = target.name;
+      document.getElementById('delete-team-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteTeamModal() {
+      document.getElementById('delete-team-modal').classList.add('hidden');
+    }
+
+    function confirmDeleteTeamProfile() {
+      const targetId = state.team.profileId;
+      savedTeams = savedTeams.filter(t => t.id !== targetId);
+      state.team.profileId = '';
+      persistSavedTeams();
+      saveState();
+      closeDeleteTeamModal();
+      renderSavedTeamsDropdowns();
+      showToast('Deleted saved team profile', 'rose');
+    }
+
+    // =========================================================================
+    // ROSTER MANAGEMENT, BULK IMPORT & SUBSTITUTIONS
+    // =========================================================================
+    function toggleAddPlayerForm() {
+      const form = document.getElementById('add-player-form');
+      if (!form) return;
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden')) {
+        const onCourtCount = state.team.players.filter(pl => pl.onCourt).length;
+        document.getElementById('new-player-oncourt').checked = onCourtCount < 5;
+        document.getElementById('new-player-num').focus();
+      }
+    }
+
+    function toggleEditRosterMode() {
+      ui.editRosterMode = !ui.editRosterMode;
+      const btn = document.getElementById('edit-roster-toggle-btn');
+      if (btn) {
+        btn.textContent = ui.editRosterMode ? 'Done Editing' : 'Edit Roster';
+        btn.className = ui.editRosterMode
+          ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold transition'
+          : 'px-2.5 py-1.5 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-300 border border-slate-700 text-xs font-bold transition';
+      }
+      renderRoster();
+    }
+
+    function handleAddPlayer(e) {
+      e.preventDefault();
+      const num = String(document.getElementById('new-player-num').value || '').trim();
+      const name = String(document.getElementById('new-player-name').value || '').trim();
+      const pos = document.getElementById('new-player-pos').value || 'G';
+      let onCourt = document.getElementById('new-player-oncourt').checked;
+      if (!num || !name) return;
+
+      const currentOnCourt = state.team.players.filter(pl => pl.onCourt).length;
+      if (onCourt && currentOnCourt >= 5) {
+        onCourt = false;
+        showToast('5 players already on court — added to bench', 'amber');
+      }
+
+      const newPlayer = {
+        id: 'pl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        num,
+        name,
+        pos,
+        onCourt,
+        stats: createEmptyStats()
+      };
+      state.team.players.push(newPlayer);
+      if (!ui.selectedPlayerId || onCourt) {
+        ui.selectedPlayerId = newPlayer.id;
+      }
+
+      document.getElementById('new-player-num').value = '';
+      document.getElementById('new-player-name').value = '';
+      document.getElementById('add-player-form').classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast(`Added #${num} ${name}`, 'emerald');
+    }
+
+    function updatePlayerField(playerId, field, value) {
+      const target = findPlayer(playerId);
+      if (!target) return;
+      const clean = String(value || '').trim();
+      if (!clean) return;
+      target[field] = clean;
+      saveState();
+      renderAll();
+    }
+
+    function togglePlayerCourtStatus(playerId, event) {
+      if (event) event.stopPropagation();
+      const target = findPlayer(playerId);
+      if (!target) return;
+
+      if (!target.onCourt) {
+        const currentOnCourt = state.team.players.filter(pl => pl.onCourt).length;
+        if (currentOnCourt >= 5) {
+          showToast('Already 5 players on court — SUB someone out first!', 'amber');
+          return;
+        }
+        target.onCourt = true;
+        ui.selectedPlayerId = target.id;
+      } else {
+        target.onCourt = false;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function requestRemovePlayer(playerId, event) {
+      if (event) event.stopPropagation();
+      const target = findPlayer(playerId);
+      if (!target) return;
+
+      const hasAnyStats = Object.entries(target.stats).some(([k, v]) => k === 'plusMinus' ? v !== 0 : v > 0);
+      if (hasAnyStats) {
+        ui.pendingRemovePlayerId = playerId;
+        document.getElementById('remove-player-target-name').textContent = `#${target.num} ${target.name}`;
+        document.getElementById('remove-player-modal').classList.remove('hidden');
+      } else {
+        executeRemovePlayer(playerId, true);
+      }
+    }
+
+    function closeRemovePlayerModal() {
+      ui.pendingRemovePlayerId = null;
+      document.getElementById('remove-player-modal').classList.add('hidden');
+    }
+
+    function confirmRemovePlayerWithStats() {
+      const pid = ui.pendingRemovePlayerId;
+      closeRemovePlayerModal();
+      if (pid) executeRemovePlayer(pid, false);
+    }
+
+    function executeRemovePlayer(playerId, allowUndoToast) {
+      const idx = state.team.players.findIndex(pl => pl.id === playerId);
+      if (idx === -1) return;
+      const removed = state.team.players[idx];
+
+      if (Object.entries(removed.stats).some(([k, v]) => k === 'plusMinus' ? v !== 0 : v > 0)) {
+        state.team.removedPlayersStats.push({ ...removed.stats });
+      }
+
+      state.team.players.splice(idx, 1);
+      if (ui.selectedPlayerId === playerId) {
+        const nextPl = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+        ui.selectedPlayerId = nextPl ? nextPl.id : null;
+      }
+
+      saveState();
+      renderAll();
+
+      if (allowUndoToast) {
+        ui.lastRemovedSnapshot = { index: idx, player: removed };
+        showToast(`Removed #${removed.num} ${removed.name}`, 'amber', 'Undo', () => {
+          if (ui.lastRemovedSnapshot) {
+            state.team.players.splice(ui.lastRemovedSnapshot.index, 0, ui.lastRemovedSnapshot.player);
+            ui.selectedPlayerId = ui.lastRemovedSnapshot.player.id;
+            ui.lastRemovedSnapshot = null;
+            saveState();
+            renderAll();
+          }
+        });
+      } else {
+        showToast(`Removed #${removed.num} ${removed.name}`, 'rose');
+      }
+    }
+
+    function openBulkImportModal() {
+      document.getElementById('import-team-name').value = state.team.name !== 'MY TEAM' ? state.team.name : 'VIKINGS';
+      document.getElementById('import-team-color').value = state.team.color || '#dc2626';
+      document.getElementById('bulk-import-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('import-roster-text')?.focus(), 50);
+    }
+
+    function closeBulkImportModal() {
+      document.getElementById('bulk-import-modal').classList.add('hidden');
+    }
+
+    function confirmBulkImportRoster(e) {
+      e.preventDefault();
+      const teamName = String(document.getElementById('import-team-name').value || '').trim().toUpperCase() || 'IMPORTED TEAM';
+      const teamColor = document.getElementById('import-team-color').value || '#dc2626';
+      const rawText = String(document.getElementById('import-roster-text').value || '');
+
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsedPlayers = [];
+      let pendingNum = null;
+
+      lines.forEach(line => {
+        // Match standalone jersey number line (common in PlayHQ copy-paste)
+        const soloNum = line.match(/^#?(\d{1,3})$/);
+        if (soloNum) {
+          pendingNum = soloNum[1];
+          return;
+        }
+        // Match "#4 Liam Smith" or "4 - Liam Smith" or "4\tLiam Smith"
+        const combined = line.match(/^#?(\d{1,3})[\s\-\.\t:]+(.+)$/);
+        if (combined) {
+          parsedPlayers.push({ num: combined[1], name: combined[2].trim() });
+          pendingNum = null;
+          return;
+        }
+        // Match "Liam Smith #4"
+        const trailingNum = line.match(/^(.+?)[\s\-\t]+#?(\d{1,3})$/);
+        if (trailingNum) {
+          parsedPlayers.push({ num: trailingNum[2], name: trailingNum[1].trim() });
+          pendingNum = null;
+          return;
+        }
+        // Otherwise treat as player name (using pendingNum if found on prior line)
+        if (!/^(player|jersey|no\.?|number|pos|position|points|pts|fouls|pf)$/i.test(line)) {
+          parsedPlayers.push({
+            num: pendingNum || String(parsedPlayers.length + 1),
+            name: line
+          });
+          pendingNum = null;
+        }
+      });
+
+      if (parsedPlayers.length === 0) {
+        showToast('Could not detect any players in pasted text', 'rose');
+        return;
+      }
+
+      const newProfileId = 'team_' + Date.now();
+      const playersList = parsedPlayers.map((item, idx) => ({
+        id: 'pl_' + Date.now() + '_' + idx,
+        num: item.num,
+        name: item.name,
+        pos: 'G',
+        onCourt: idx < 5,
+        stats: createEmptyStats()
+      }));
+
+      state = createFreshGameState();
+      state.team = {
+        profileId: newProfileId,
+        name: teamName,
+        color: teamColor,
+        players: playersList,
+        removedPlayersStats: []
+      };
+
+      savedTeams.push({
+        id: newProfileId,
+        name: teamName,
+        color: teamColor,
+        players: playersList.map(pl => ({
+          num: pl.num,
+          name: pl.name,
+          pos: pl.pos,
+          onCourt: pl.onCourt
+        }))
+      });
+
+      ui.selectedPlayerId = playersList[0]?.id || null;
+      ui.pendingStat = null;
+      document.getElementById('import-roster-text').value = '';
+      persistSavedTeams();
+      saveState();
+      closeBulkImportModal();
+      renderAll();
+      showToast(`Imported & saved "${teamName}" (${playersList.length} players)!`, 'emerald');
+    }
+
+    // =========================================================================
+    // STAT LOGGING, UNDO & SHOT CHART
+    // =========================================================================
+    function selectPlayer(playerId) {
+      ui.selectedPlayerId = playerId;
+      if (ui.pendingStat) {
+        const pending = ui.pendingStat;
+        ui.pendingStat = null;
+        recordStatForPlayer(playerId, pending);
+      } else {
+        renderAll();
+      }
     }
 
     function clearPendingStat() {
       ui.pendingStat = null;
-      const banner = document.getElementById('pending-stat-banner');
-      if (banner) banner.classList.add('hidden');
+      renderAll();
+    }
+
+    function triggerStat(statCode) {
+      if (ui.selectedPlayerId && findPlayer(ui.selectedPlayerId)) {
+        recordStatForPlayer(ui.selectedPlayerId, statCode);
+      } else {
+        ui.pendingStat = statCode;
+        renderAll();
+      }
     }
 
     function recordStatForPlayer(playerId, statCode, shotData = null) {
-      const player = findPlayer(playerId);
-      if (!player) return;
+      const targetPlayer = findPlayer(playerId);
+      if (!targetPlayer) return;
 
-      applyStatDelta(player.stats, statCode, 1);
+      applyStatDelta(targetPlayer.stats, statCode, 1);
+
+      // Award +1 / +2 / +3 Plus/Minus to all currently On-Court players
+      const pointsScored = statCode === 'FTM' ? 1 : statCode === '2PM' ? 2 : statCode === '3PM' ? 3 : 0;
+      const onCourtPlayerIds = state.team.players.filter(pl => pl.onCourt).map(pl => pl.id);
+      if (pointsScored > 0) {
+        state.team.players.forEach(pl => {
+          if (pl.onCourt) {
+            pl.stats.plusMinus = (pl.stats.plusMinus || 0) + pointsScored;
+          }
+        });
+      }
 
       if (statCode === 'PF') {
         const p = state.game.period;
@@ -1847,10 +1738,12 @@
 
       state.events.unshift({
         id: eventId,
-        playerId: player.id,
-        playerNum: player.num,
-        playerName: player.name,
+        playerId: targetPlayer.id,
+        playerNum: targetPlayer.num,
+        playerName: targetPlayer.name,
         statCode,
+        pointsScored,
+        onCourtPlayerIds,
         period: state.game.period,
         timestamp: formatVideoSeconds(state.game.videoSeconds),
         scoreAfter
@@ -1860,36 +1753,49 @@
         state.shots.push({
           id: 'sh_' + Date.now(),
           eventId,
-          playerId: player.id,
+          playerId: targetPlayer.id,
+          playerNum: targetPlayer.num,
           x: shotData.x,
           y: shotData.y,
-          isThree: shotData.isThree,
           made: shotData.made,
-          period: state.game.period
+          isThree: shotData.isThree
         });
       }
 
       saveState();
       renderAll();
-      showToast(`#${player.num} ${player.name}: ${STAT_LABELS[statCode]}`, 'emerald');
+      showToast(`#${targetPlayer.num} ${targetPlayer.name}: ${STAT_LABELS[statCode] || statCode}`, pointsScored > 0 ? 'emerald' : 'sky');
     }
 
     function undoLastAction() {
       if (state.events.length === 0) return;
-      const lastEvent = state.events[0];
-      deleteEventById(lastEvent.id, true);
+      deleteEventById(state.events[0].id);
     }
 
-    function deleteEventById(eventId, isUndo = false) {
+    function deleteEventById(eventId) {
       const idx = state.events.findIndex(e => e.id === eventId);
       if (idx === -1) return;
       const ev = state.events[idx];
 
-      const player = findPlayer(ev.playerId);
-      if (player) {
-        applyStatDelta(player.stats, ev.statCode, -1);
+      const eventPlayer = findPlayer(ev.playerId);
+      if (eventPlayer) {
+        applyStatDelta(eventPlayer.stats, ev.statCode, -1);
       } else if (state.team.removedPlayersStats.length > 0) {
         applyStatDelta(state.team.removedPlayersStats[0], ev.statCode, -1);
+      }
+
+      // Revert Plus/Minus for the players who were on court during that scoring event
+      const ptsDelta = ev.pointsScored || (ev.statCode === 'FTM' ? 1 : ev.statCode === '2PM' ? 2 : ev.statCode === '3PM' ? 3 : 0);
+      if (ptsDelta > 0) {
+        const affectedIds = Array.isArray(ev.onCourtPlayerIds)
+          ? ev.onCourtPlayerIds
+          : state.team.players.filter(pl => pl.onCourt).map(pl => pl.id);
+        affectedIds.forEach(pid => {
+          const courtPlayer = findPlayer(pid);
+          if (courtPlayer) {
+            courtPlayer.stats.plusMinus = (courtPlayer.stats.plusMinus || 0) - ptsDelta;
+          }
+        });
       }
 
       if (ev.statCode === 'PF') {
@@ -1899,45 +1805,11 @@
 
       state.shots = state.shots.filter(s => s.eventId !== eventId);
       state.events.splice(idx, 1);
-
       saveState();
       renderAll();
-      showToast(
-        isUndo ? `Undid #${ev.playerNum} ${STAT_LABELS[ev.statCode]}` : `Removed play: ${STAT_LABELS[ev.statCode]}`,
-        'amber'
-      );
+      showToast('Undid: ' + (STAT_LABELS[ev.statCode] || ev.statCode), 'amber');
     }
 
-    function renderSelectedPlayerHeader() {
-      const badge = document.getElementById('selected-player-badge');
-      const nameEl = document.getElementById('selected-player-name');
-      const pillEl = document.getElementById('selected-player-team-pill');
-      const miniEl = document.getElementById('selected-player-mini-stats');
-
-      const player = findPlayer(ui.selectedPlayerId);
-      if (!player) {
-        badge.textContent = '#--';
-        nameEl.textContent = 'Select a Player';
-        if (pillEl) pillEl.textContent = 'NO PLAYER';
-        miniEl.textContent = '0 PTS • 0 REB • 0 AST • 0 PF';
-        return;
-      }
-
-      const m = calcPlayerMetrics(player.stats);
-      badge.textContent = `#${player.num}`;
-      nameEl.textContent = player.name;
-      if (pillEl) {
-        pillEl.textContent = player.onCourt ? 'ON COURT' : 'BENCH';
-        pillEl.className = player.onCourt
-          ? 'hidden sm:inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 shrink-0'
-          : 'hidden sm:inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-700/70 text-slate-300 shrink-0';
-      }
-      miniEl.textContent = `${m.pts} PTS • ${m.reb} REB • ${player.stats.ast} AST • ${player.stats.pf} PF`;
-    }
-
-    // =========================================================================
-    // SHOT CHART & ENTRY MODE CONTROLS
-    // =========================================================================
     function setEntryMode(mode) {
       ui.entryMode = mode;
       const padEl = document.getElementById('stat-pad-container');
@@ -1962,7 +1834,7 @@
     }
 
     function setShotOutcome(isMade) {
-      ui.shotMadeToggle = isMade;
+      ui.shotOutcomeMade = isMade;
       const madeBtn = document.getElementById('shot-outcome-made');
       const missBtn = document.getElementById('shot-outcome-miss');
       if (isMade) {
@@ -1975,18 +1847,33 @@
     }
 
     function handleCourtClick(event) {
+      if (!ui.selectedPlayerId || !findPlayer(ui.selectedPlayerId)) {
+        showToast('Select a player first before plotting a shot!', 'amber');
+        return;
+      }
       const svg = document.getElementById('half-court-svg');
       const rect = svg.getBoundingClientRect();
-      const x = Math.round(((event.clientX - rect.left) / rect.width) * 500);
-      const y = Math.round(((event.clientY - rect.top) / rect.height) * 470);
+      const x = ((event.clientX - rect.left) / rect.width) * 500;
+      const y = ((event.clientY - rect.top) / rect.height) * 470;
 
-      // Hoop center at (250, 42); 3PT arc radius ~237.5, corners at x <= 30 or x >= 470
-      const distFromHoop = Math.hypot(x - 250, y - 42);
-      const isThree = x <= 30 || x >= 470 || (y >= 140 && distFromHoop >= 237.5) || (y < 140 && Math.abs(x - 250) >= 220);
-      const made = ui.shotMadeToggle;
-      const statCode = isThree ? (made ? '3PM' : '3PA_MISS') : (made ? '2PM' : '2PA_MISS');
+      // Determine 2PT vs 3PT from hoop center (250, 42)
+      const dx = x - 250;
+      const dy = y - 42;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const isCornerThree = (x < 30 || x > 470) && y <= 140;
+      const isArcThree = dist > 237.5;
+      const isThree = isCornerThree || isArcThree;
 
-      triggerStat(statCode, { x, y, isThree, made });
+      const statCode = isThree
+        ? (ui.shotOutcomeMade ? '3PM' : '3PA_MISS')
+        : (ui.shotOutcomeMade ? '2PM' : '2PA_MISS');
+
+      recordStatForPlayer(ui.selectedPlayerId, statCode, {
+        x: Math.round(x),
+        y: Math.round(y),
+        made: ui.shotOutcomeMade,
+        isThree
+      });
     }
 
     function renderShotMarkers() {
@@ -1994,26 +1881,60 @@
       if (!layer) return;
       layer.innerHTML = state.shots.map(s => {
         if (s.made) {
-          return `<circle cx="${s.x}" cy="${s.y}" r="7" fill="#10b981" fill-opacity="0.85" stroke="#ecfdf5" stroke-width="1.8" />`;
+          return `<circle cx="${s.x}" cy="${s.y}" r="8" fill="#10b981" fill-opacity="0.85" stroke="#ecfdf5" stroke-width="2" />`;
         }
-        return `
-          <g stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round">
-            <line x1="${s.x - 5}" y1="${s.y - 5}" x2="${s.x + 5}" y2="${s.y + 5}" />
-            <line x1="${s.x + 5}" y1="${s.y - 5}" x2="${s.x - 5}" y2="${s.y + 5}" />
-          </g>
-        `;
+        return `<g stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round">
+          <line x1="${s.x - 6}" y1="${s.y - 6}" x2="${s.x + 6}" y2="${s.y + 6}" />
+          <line x1="${s.x + 6}" y1="${s.y - 6}" x2="${s.x - 6}" y2="${s.y + 6}" />
+        </g>`;
       }).join('');
     }
 
     // =========================================================================
-    // BOX SCORE & PLAY-BY-PLAY RENDERING
+    // NAVIGATION & RENDER PIPELINE
     // =========================================================================
+    function setMobileNav(tab) {
+      ui.mobileNav = tab;
+      const liveGrid = document.getElementById('mobile-live-grid');
+      const secRoster = document.getElementById('section-roster');
+      const secConsole = document.getElementById('section-stat-console');
+      const secBox = document.getElementById('section-box-pbp');
+
+      const navLive = document.getElementById('mob-nav-live');
+      const navRoster = document.getElementById('mob-nav-roster');
+      const navBox = document.getElementById('mob-nav-box');
+
+      const activeClass = 'flex items-center justify-center gap-1.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs transition shadow';
+      const inactiveClass = 'flex items-center justify-center gap-1.5 py-2 rounded-xl bg-arena-800 text-slate-300 font-bold text-xs transition';
+
+      navLive.className = tab === 'live' ? activeClass : inactiveClass;
+      navRoster.className = tab === 'roster' ? activeClass : inactiveClass;
+      navBox.className = tab === 'box' ? activeClass : inactiveClass;
+
+      if (tab === 'live') {
+        liveGrid.classList.remove('hidden');
+        secRoster.classList.add('hidden');
+        secConsole.classList.remove('hidden');
+        secBox.classList.add('hidden');
+      } else if (tab === 'roster') {
+        liveGrid.classList.remove('hidden');
+        secRoster.classList.remove('hidden');
+        secRoster.classList.add('flex');
+        secConsole.classList.add('hidden');
+        secBox.classList.add('hidden');
+      } else if (tab === 'box') {
+        liveGrid.classList.add('hidden');
+        secBox.classList.remove('hidden');
+        secBox.classList.add('flex');
+      }
+    }
+
     function setBottomTab(tab) {
       ui.bottomTab = tab;
-      const boxPanel = document.getElementById('panel-box-score');
-      const pbpPanel = document.getElementById('panel-pbp');
       const boxBtn = document.getElementById('bottom-tab-box');
       const pbpBtn = document.getElementById('bottom-tab-pbp');
+      const boxPanel = document.getElementById('panel-box-score');
+      const pbpPanel = document.getElementById('panel-pbp');
 
       if (tab === 'pbp') {
         boxPanel.classList.add('hidden');
@@ -2028,6 +1949,168 @@
       }
     }
 
+    function renderAll() {
+      // Header Scoreboard & Team Info
+      document.getElementById('team-name-input').value = state.team.name;
+      document.getElementById('team-color-picker').value = state.team.color;
+      document.getElementById('team-score-display').textContent = calcTeamScore();
+      document.getElementById('team-period-fouls').textContent = state.game.periodFouls[state.game.period] || 0;
+
+      document.getElementById('opp-name-input').value = state.opponent.name;
+      document.getElementById('opp-score-display').textContent = state.opponent.score;
+      document.getElementById('period-select').value = state.game.period;
+
+      const tsInp = document.getElementById('video-timestamp-input');
+      if (tsInp && document.activeElement !== tsInp) {
+        tsInp.value = formatVideoSeconds(state.game.videoSeconds);
+      }
+
+      document.getElementById('undo-btn').disabled = state.events.length === 0;
+      document.getElementById('pbp-count-badge').textContent = state.events.length;
+
+      const dot = document.getElementById('roster-team-dot');
+      if (dot) dot.style.backgroundColor = state.team.color;
+      const rTitle = document.getElementById('roster-team-title');
+      if (rTitle) rTitle.textContent = `${state.team.name} ROSTER`;
+
+      renderSavedTeamsDropdowns();
+      renderRoster();
+      renderSelectedPlayerHeader();
+      renderBoxScore();
+      renderPlayByPlay();
+      renderShotMarkers();
+    }
+
+    function renderRoster() {
+      const onCourtPlayers = state.team.players.filter(pl => pl.onCourt);
+      const benchPlayers = state.team.players.filter(pl => !pl.onCourt);
+
+      document.getElementById('total-roster-count').textContent = state.team.players.length;
+      document.getElementById('oncourt-count').textContent = onCourtPlayers.length;
+      document.getElementById('bench-count').textContent = benchPlayers.length;
+
+      // Mobile 5-player quick strip
+      const quickBar = document.getElementById('mobile-quick-player-bar');
+      if (quickBar) {
+        if (onCourtPlayers.length === 0) {
+          quickBar.innerHTML = `<button onclick="setMobileNav('roster')" class="col-span-5 py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold text-center">+ Add or Sub Players onto Court</button>`;
+        } else {
+          quickBar.innerHTML = onCourtPlayers.slice(0, 5).map(pl => {
+            const isSelected = ui.selectedPlayerId === pl.id;
+            const pts = calcPlayerMetrics(pl.stats).pts;
+            return `
+              <button onclick="selectPlayer('${pl.id}')"
+                class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border transition ${isSelected ? 'bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow' : 'bg-arena-950 text-slate-200 border-slate-800 hover:border-slate-700'}">
+                <span class="font-mono text-xs font-black leading-none">#${pl.num}</span>
+                <span class="text-[10px] truncate max-w-full mt-0.5 ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-400'}">${pl.name.split(' ')[0]}</span>
+                <span class="text-[9px] font-mono leading-none mt-0.5 ${isSelected ? 'text-slate-950' : 'text-amber-400'}">${pts}p</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      const renderCard = (pl) => {
+        const isSelected = ui.selectedPlayerId === pl.id;
+        const m = calcPlayerMetrics(pl.stats);
+        const pm = pl.stats.plusMinus || 0;
+        const pmStr = pm > 0 ? `+${pm}` : `${pm}`;
+        const fouledOut = pl.stats.pf >= FOUL_OUT_LIMIT;
+
+        if (ui.editRosterMode) {
+          return `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-arena-950 border border-slate-700">
+              <input type="text" value="${pl.num}" maxlength="3" onchange="updatePlayerField('${pl.id}', 'num', this.value)"
+                class="w-11 bg-arena-900 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-mono font-bold text-amber-400 text-center">
+              <input type="text" value="${pl.name}" maxlength="22" onchange="updatePlayerField('${pl.id}', 'name', this.value)"
+                class="flex-1 min-w-0 bg-arena-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white">
+              <button onclick="requestRemovePlayer('${pl.id}', event)" title="Remove Player"
+                class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 text-xs font-extrabold">
+                ✕
+              </button>
+            </div>
+          `;
+        }
+
+        return `
+          <div onclick="selectPlayer('${pl.id}')"
+            class="cursor-pointer flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${isSelected ? 'bg-arena-800 border-amber-500 active-player-glow' : 'bg-arena-950/90 border-slate-800 hover:border-slate-700'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${isSelected ? 'bg-amber-500 text-slate-950' : 'bg-arena-800 text-amber-400 border border-slate-700'}">
+                #${pl.num}
+              </span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-xs sm:text-sm text-white truncate">${pl.name}</span>
+                  ${fouledOut ? '<span class="text-[9px] font-extrabold px-1 py-0.2 rounded bg-rose-500/20 text-rose-400">FOUL OUT</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-400 tabular-nums">
+                  <strong class="text-slate-200">${m.pts}</strong> PTS • <strong>${m.reb}</strong> REB • <strong>${pl.stats.ast}</strong> AST • <span class="${pm > 0 ? 'text-emerald-400' : pm < 0 ? 'text-rose-400' : ''}">${pmStr}</span> +/- • ${pl.stats.pf} PF
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="togglePlayerCourtStatus('${pl.id}', event)"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${pl.onCourt ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700' : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40'}">
+                ${pl.onCourt ? 'SUB' : 'IN'}
+              </button>
+              <button onclick="requestRemovePlayer('${pl.id}', event)" title="Remove Player"
+                class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 text-xs font-bold transition">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      };
+
+      const onCourtList = document.getElementById('oncourt-list');
+      const benchList = document.getElementById('bench-list');
+
+      onCourtList.innerHTML = onCourtPlayers.length > 0
+        ? onCourtPlayers.map(renderCard).join('')
+        : `<div class="col-span-full py-4 text-center text-xs text-slate-500 bg-arena-950/60 rounded-xl border border-dashed border-slate-800">No players on court. Tap <strong>Add Player</strong> or <strong>Import Roster</strong> above.</div>`;
+
+      benchList.innerHTML = benchPlayers.length > 0
+        ? benchPlayers.map(renderCard).join('')
+        : `<div class="col-span-full py-3 text-center text-xs text-slate-600">No bench players.</div>`;
+    }
+
+    function renderSelectedPlayerHeader() {
+      const target = ui.selectedPlayerId ? findPlayer(ui.selectedPlayerId) : null;
+      const badge = document.getElementById('selected-player-badge');
+      const nameEl = document.getElementById('selected-player-name');
+      const pillEl = document.getElementById('selected-player-team-pill');
+      const miniEl = document.getElementById('selected-player-mini-stats');
+      const pendingBanner = document.getElementById('pending-stat-banner');
+      const pendingLabel = document.getElementById('pending-stat-label');
+
+      if (ui.pendingStat) {
+        pendingBanner.classList.remove('hidden');
+        pendingLabel.textContent = STAT_LABELS[ui.pendingStat] || ui.pendingStat;
+      } else {
+        pendingBanner.classList.add('hidden');
+      }
+
+      if (!target) {
+        badge.textContent = '#--';
+        nameEl.textContent = state.team.players.length === 0 ? 'Add or Import Roster' : 'Select a Player';
+        pillEl.textContent = 'NO TARGET';
+        miniEl.textContent = '0 PTS • 0 REB • 0 AST • 0 PF';
+        return;
+      }
+
+      const m = calcPlayerMetrics(target.stats);
+      const pm = target.stats.plusMinus || 0;
+      const pmStr = pm > 0 ? `+${pm}` : `${pm}`;
+      badge.textContent = `#${target.num}`;
+      nameEl.textContent = target.name;
+      pillEl.textContent = target.onCourt ? 'ON COURT' : 'BENCH';
+      pillEl.className = target.onCourt
+        ? 'hidden sm:inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 shrink-0'
+        : 'hidden sm:inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 shrink-0';
+      miniEl.textContent = `${m.pts} PTS • ${m.reb} REB • ${target.stats.ast} AST • ${pmStr} +/- • ${target.stats.pf} PF`;
+    }
+
     function renderBoxScore() {
       const tbody = document.getElementById('box-score-tbody');
       const tfoot = document.getElementById('box-score-tfoot');
@@ -2035,19 +2118,22 @@
 
       const totals = createEmptyStats();
 
-      const rowsHtml = state.team.players.map(p => {
-        const s = p.stats;
+      const rowsHtml = state.team.players.map(pl => {
+        const s = pl.stats;
         const m = calcPlayerMetrics(s);
+        const pm = s.plusMinus || 0;
+        const pmFormatted = pm > 0 ? `+${pm}` : `${pm}`;
+        const pmColor = pm > 0 ? 'text-emerald-400' : pm < 0 ? 'text-rose-400' : 'text-slate-400';
         Object.keys(totals).forEach(k => totals[k] += (s[k] || 0));
 
         return `
-          <tr onclick="selectPlayer('${p.id}')" class="cursor-pointer hover:bg-arena-800/60 transition ${ui.selectedPlayerId === p.id ? 'bg-amber-500/10' : ''}">
+          <tr onclick="selectPlayer('${pl.id}')" class="cursor-pointer hover:bg-arena-800/60 transition ${ui.selectedPlayerId === pl.id ? 'bg-amber-500/10' : ''}">
             <td class="py-2 px-3 sticky left-0 bg-arena-900 font-bold text-white">
-              <span class="font-mono text-amber-400 mr-1.5">#${p.num}</span>${p.name}
+              <span class="font-mono text-amber-400 mr-1.5">#${pl.num}</span>${pl.name}
             </td>
             <td class="py-2 px-2 text-center">
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.onCourt ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'}">
-                ${p.onCourt ? 'COURT' : 'BENCH'}
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${pl.onCourt ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'}">
+                ${pl.onCourt ? 'COURT' : 'BENCH'}
               </span>
             </td>
             <td class="py-2 px-2.5 text-right font-extrabold text-amber-400">${m.pts}</td>
@@ -2067,6 +2153,7 @@
             <td class="py-2 px-2 text-right text-slate-300">${s.blk}</td>
             <td class="py-2 px-2 text-right text-orange-300">${s.tov}</td>
             <td class="py-2 px-2 text-right ${s.pf >= FOUL_OUT_LIMIT ? 'text-rose-400 font-extrabold' : 'text-slate-300'}">${s.pf}</td>
+            <td class="py-2 px-2.5 text-right font-bold ${pmColor}">${pmFormatted}</td>
             <td class="py-2 px-3 text-right font-extrabold ${m.eff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${m.eff}</td>
           </tr>
         `;
@@ -2077,7 +2164,10 @@
       });
 
       const tm = calcPlayerMetrics(totals);
-      tbody.innerHTML = rowsHtml || `<tr><td colspan="20" class="py-6 text-center text-slate-500">No players on roster.</td></tr>`;
+      const netDiff = calcTeamScore() - state.opponent.score;
+      const netDiffFormatted = netDiff > 0 ? `+${netDiff}` : `${netDiff}`;
+      const netDiffColor = netDiff > 0 ? 'text-emerald-400' : netDiff < 0 ? 'text-rose-400' : 'text-slate-300';
+      tbody.innerHTML = rowsHtml || `<tr><td colspan="21" class="py-6 text-center text-slate-500">No players on roster.</td></tr>`;
 
       tfoot.innerHTML = `
         <tr>
@@ -2100,47 +2190,43 @@
           <td class="py-2.5 px-2 text-right">${totals.blk}</td>
           <td class="py-2.5 px-2 text-right text-orange-300">${totals.tov}</td>
           <td class="py-2.5 px-2 text-right">${totals.pf}</td>
+          <td class="py-2.5 px-2.5 text-right ${netDiffColor}">${netDiffFormatted}</td>
           <td class="py-2.5 px-3 text-right text-emerald-400">${tm.eff}</td>
         </tr>
       `;
     }
 
     function renderPlayByPlay() {
-      const container = document.getElementById('panel-pbp');
-      const badge = document.getElementById('pbp-count-badge');
-      if (badge) badge.textContent = state.events.length;
-      if (!container) return;
+      const panel = document.getElementById('panel-pbp');
+      if (!panel) return;
 
       if (state.events.length === 0) {
-        container.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">No plays logged yet. Tap any stat button to begin film breakdown.</div>`;
+        panel.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">No plays logged yet. Tap a player and record a stat above.</div>`;
         return;
       }
 
-      container.innerHTML = state.events.map(ev => {
+      panel.innerHTML = state.events.map(ev => {
+        const stillOnRoster = Boolean(findPlayer(ev.playerId));
+        const label = STAT_LABELS[ev.statCode] || ev.statCode;
         const isMake = ev.statCode === 'FTM' || ev.statCode === '2PM' || ev.statCode === '3PM';
         const isMiss = ev.statCode.endsWith('_MISS');
-        const badgeColor = isMake
-          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-          : isMiss
-            ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-            : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+        const badgeColor = isMake ? 'text-emerald-400' : isMiss ? 'text-rose-400' : 'text-sky-400';
 
         return `
-          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-arena-800/40 transition text-xs">
+          <div class="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 hover:bg-arena-800/40 text-xs">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-arena-950 border border-slate-800 text-sky-400 shrink-0">
-                ${ev.period} • ${ev.timestamp}
+              <span class="px-1.5 py-0.5 rounded bg-arena-800 font-mono text-[11px] font-bold text-amber-400 shrink-0">${ev.period}</span>
+              <span class="font-mono text-[11px] text-sky-400 shrink-0">${ev.timestamp}</span>
+              <span class="font-bold text-white truncate">
+                #${ev.playerNum} ${ev.playerName}
+                ${!stillOnRoster ? '<span class="text-[10px] font-normal text-slate-400">(Removed Player)</span>' : ''}
               </span>
-              <span class="font-mono font-extrabold text-amber-400 shrink-0">#${ev.playerNum}</span>
-              <span class="font-bold text-white truncate">${ev.playerName}</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${badgeColor} shrink-0">
-                ${STAT_LABELS[ev.statCode] || ev.statCode}
-              </span>
+              <span class="font-semibold ${badgeColor} shrink-0">— ${label}</span>
             </div>
             <div class="flex items-center gap-3 shrink-0">
-              <span class="font-mono text-[11px] font-bold text-slate-400 tabular-nums">${ev.scoreAfter}</span>
-              <button onclick="deleteEventById('${ev.id}', false)" title="Delete play"
-                class="text-slate-500 hover:text-rose-400 font-bold px-1.5 py-0.5 rounded hover:bg-rose-500/10 transition">
+              <span class="font-mono text-[11px] text-slate-400 hidden sm:inline">${ev.scoreAfter}</span>
+              <button onclick="deleteEventById('${ev.id}')" title="Delete Play"
+                class="text-slate-500 hover:text-rose-400 font-bold px-1.5 py-0.5 rounded transition">
                 ✕
               </button>
             </div>
@@ -2150,102 +2236,84 @@
     }
 
     // =========================================================================
-    // MODALS: SHORTCUTS, EXPORT / JSON SAVE-LOAD, RESET & TOASTS
+    // MODALS: SHORTCUTS, EXPORT & RESET
     // =========================================================================
     function openShortcutsModal() {
       document.getElementById('shortcuts-modal').classList.remove('hidden');
     }
-
     function closeShortcutsModal() {
       document.getElementById('shortcuts-modal').classList.add('hidden');
-    }
-
-    function buildSummaryText() {
-      const lines = [];
-      lines.push(`${state.team.name} (${calcTeamScore()}) vs ${state.opponent.name} (${state.opponent.score}) — Period: ${state.game.period}`);
-      lines.push('====================================================================');
-      lines.push('PLAYER                 | PTS | 1PT FT | 2PT FG | 3PT FG | TOT FG | REB | AST | STL | BLK | TOV | PF | EFF');
-      lines.push('--------------------------------------------------------------------');
-      state.team.players.forEach(p => {
-        const s = p.stats;
-        const m = calcPlayerMetrics(s);
-        const label = `#${p.num} ${p.name}`.padEnd(22, ' ').slice(0, 22);
-        lines.push(
-          `${label} | ${String(m.pts).padStart(3)} | ${(`${s.ftm}-${s.fta}`).padStart(6)} | ${(`${s.fgm2}-${s.fga2}`).padStart(6)} | ${(`${s.fgm3}-${s.fga3}`).padStart(6)} | ${(`${m.fgm}-${m.fga}`).padStart(6)} | ${String(m.reb).padStart(3)} | ${String(s.ast).padStart(3)} | ${String(s.stl).padStart(3)} | ${String(s.blk).padStart(3)} | ${String(s.tov).padStart(3)} | ${String(s.pf).padStart(2)} | ${String(m.eff).padStart(3)}`
-        );
-      });
-      return lines.join('\n');
     }
 
     function openExportModal() {
       document.getElementById('export-preview-text').value = buildSummaryText();
       document.getElementById('export-modal').classList.remove('hidden');
     }
-
     function closeExportModal() {
       document.getElementById('export-modal').classList.add('hidden');
     }
 
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function resetStatsKeepRoster() {
+      state.game = createFreshGameState().game;
+      state.opponent.score = 0;
+      state.events = [];
+      state.shots = [];
+      state.team.removedPlayersStats = [];
+      state.team.players.forEach(pl => {
+        pl.stats = createEmptyStats();
+      });
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Cleared stats & kept roster!', 'amber');
+    }
+
+    function factoryResetGame() {
+      state = createFreshGameState();
+      ui.selectedPlayerId = null;
+      ui.pendingStat = null;
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Full reset complete', 'rose');
+    }
+
+    function buildSummaryText() {
+      const lines = [];
+      lines.push(`${state.team.name} (${calcTeamScore()}) vs ${state.opponent.name} (${state.opponent.score}) — Period: ${state.game.period}`);
+      lines.push('=======================================================================================================');
+      lines.push('PLAYER                 | PTS | 1PT FT | 2PT FG | 3PT FG | TOT FG | REB | AST | STL | BLK | TOV | PF |  +/- | EFF');
+      lines.push('-------------------------------------------------------------------------------------------------------');
+      state.team.players.forEach(pl => {
+        const s = pl.stats;
+        const m = calcPlayerMetrics(s);
+        const pm = s.plusMinus || 0;
+        const pmStr = (pm > 0 ? `+${pm}` : `${pm}`).padStart(4);
+        const label = `#${pl.num} ${pl.name}`.padEnd(22, ' ').slice(0, 22);
+        lines.push(
+          `${label} | ${String(m.pts).padStart(3)} | ${(`${s.ftm}-${s.fta}`).padStart(6)} | ${(`${s.fgm2}-${s.fga2}`).padStart(6)} | ${(`${s.fgm3}-${s.fga3}`).padStart(6)} | ${(`${m.fgm}-${m.fga}`).padStart(6)} | ${String(m.reb).padStart(3)} | ${String(s.ast).padStart(3)} | ${String(s.stl).padStart(3)} | ${String(s.blk).padStart(3)} | ${String(s.tov).padStart(3)} | ${String(s.pf).padStart(2)} | ${pmStr} | ${String(m.eff).padStart(3)}`
+        );
+      });
+      return lines.join('\n');
+    }
+
     function copySummaryToClipboard() {
-      const textarea = document.getElementById('export-preview-text');
-      textarea.select();
+      const ta = document.getElementById('export-preview-text');
+      if (!ta) return;
+      ta.select();
       try {
         document.execCommand('copy');
-        showToast('Copied box score summary to clipboard!', 'emerald');
+        showToast('Copied Box Score summary to clipboard!', 'emerald');
       } catch (e) {
-        showToast('Unable to copy automatically — select text manually.', 'amber');
+        showToast('Unable to copy automatically', 'rose');
       }
-    }
-
-    function downloadCSV() {
-      const headers = ['Number', 'Player', 'Pos', 'Status', 'PTS', 'FTM', 'FTA', 'FT%', '2PM', '2PA', '2P%', '3PM', '3PA', '3P%', 'FGM', 'FGA', 'FG%', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', 'EFF'];
-      const rows = state.team.players.map(p => {
-        const s = p.stats;
-        const m = calcPlayerMetrics(s);
-        return [
-          p.num, `"${p.name.replace(/"/g, '""')}"`, p.pos, p.onCourt ? 'Court' : 'Bench',
-          m.pts, s.ftm, s.fta, m.ftPct, s.fgm2, s.fga2, m.p2Pct, s.fgm3, s.fga3, m.p3Pct,
-          m.fgm, m.fga, m.fgPct, s.oreb, s.dreb, m.reb, s.ast, s.stl, s.blk, s.tov, s.pf, m.eff
-        ].join(',');
-      });
-      const csvContent = [headers.join(','), ...rows].join('\n');
-      triggerDownload(csvContent, `${state.team.name.toLowerCase().replace(/\s+/g, '_')}_box_score.csv`, 'text/csv;charset=utf-8;');
-      showToast('Downloaded CSV Box Score!', 'emerald');
-    }
-
-    function downloadJSONSession() {
-      const payload = JSON.stringify({ state, savedTeams }, null, 2);
-      triggerDownload(payload, `${state.team.name.toLowerCase().replace(/\s+/g, '_')}_film_session.json`, 'application/json');
-      showToast('Saved JSON Film Session!', 'emerald');
-    }
-
-    function importJSONSession(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && parsed.state && parsed.state.team) {
-            state = parsed.state;
-            if (Array.isArray(parsed.savedTeams)) {
-              savedTeams = parsed.savedTeams;
-              persistSavedTeams();
-            }
-            ui.selectedPlayerId = state.team.players.find(p => p.onCourt)?.id || state.team.players[0]?.id || null;
-            saveState();
-            renderAll();
-            closeExportModal();
-            showToast('Loaded JSON Film Session!', 'emerald');
-          } else {
-            showToast('Invalid JSON session file.', 'amber');
-          }
-        } catch (err) {
-          showToast('Error reading JSON file.', 'amber');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
     }
 
     function triggerDownload(content, filename, mimeType) {
@@ -2260,114 +2328,107 @@
       URL.revokeObjectURL(url);
     }
 
-    function openResetModal() {
-      document.getElementById('reset-modal').classList.remove('hidden');
+    function downloadCSV() {
+      const headers = ['Number', 'Player', 'Pos', 'Status', 'PTS', 'FTM', 'FTA', 'FT%', '2PM', '2PA', '2P%', '3PM', '3PA', '3P%', 'FGM', 'FGA', 'FG%', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', '+/-', 'EFF'];
+      const rows = state.team.players.map(pl => {
+        const s = pl.stats;
+        const m = calcPlayerMetrics(s);
+        const pm = s.plusMinus || 0;
+        return [
+          pl.num, `"${pl.name.replace(/"/g, '""')}"`, pl.pos, pl.onCourt ? 'Court' : 'Bench',
+          m.pts, s.ftm, s.fta, m.ftPct, s.fgm2, s.fga2, m.p2Pct, s.fgm3, s.fga3, m.p3Pct,
+          m.fgm, m.fga, m.fgPct, s.oreb, s.dreb, m.reb, s.ast, s.stl, s.blk, s.tov, s.pf, pm, m.eff
+        ].join(',');
+      });
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      triggerDownload(csvContent, `${state.team.name.toLowerCase().replace(/\s+/g, '_')}_box_score.csv`, 'text/csv;charset=utf-8;');
+      showToast('Downloaded CSV Box Score!', 'emerald');
     }
 
-    function closeResetModal() {
-      document.getElementById('reset-modal').classList.add('hidden');
+    function downloadJSONSession() {
+      const payload = JSON.stringify({ state, savedTeams }, null, 2);
+      triggerDownload(payload, `${state.team.name.toLowerCase().replace(/\s+/g, '_')}_session.json`, 'application/json');
+      showToast('Saved JSON session backup!', 'sky');
     }
 
-    function resetStatsKeepRoster() {
-      if (ui.videoTimerRunning) toggleVideoTimer();
-      state.team.players.forEach(p => { p.stats = createEmptyStats(); });
-      state.team.removedPlayersStats = [];
-      state.opponent.score = 0;
-      state.game.period = 'Q1';
-      state.game.videoSeconds = 0;
-      state.game.periodFouls = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, OT: 0, H1: 0, H2: 0 };
-      state.events = [];
-      state.shots = [];
-      clearPendingStat();
-      saveState();
-      renderAll();
-      closeResetModal();
-      showToast('Cleared game stats (kept roster).', 'amber');
-    }
-
-    function factoryResetGame() {
-      if (ui.videoTimerRunning) toggleVideoTimer();
-      state = getDefaultState();
-      ui.selectedPlayerId = state.team.players[0]?.id || null;
-      clearPendingStat();
-      saveState();
-      renderAll();
-      closeResetModal();
-      showToast('Reset to factory defaults.', 'amber');
-    }
-
-    function showToast(message, tone = 'emerald') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      const borderClass = tone === 'amber'
-        ? 'border-amber-500/50 text-amber-200 bg-arena-900/95'
-        : 'border-emerald-500/50 text-emerald-200 bg-arena-900/95';
-      el.className = `pointer-events-auto px-3 py-2 rounded-xl border ${borderClass} shadow-xl text-xs font-bold transition-opacity duration-300`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 2200);
-    }
-
-    function showToastWithUndo(message, undoCallback) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      el.className = 'pointer-events-auto px-3 py-2 rounded-xl border border-amber-500/50 text-amber-200 bg-arena-900/95 shadow-xl text-xs font-bold flex items-center gap-2.5 transition-opacity duration-300';
-      const span = document.createElement('span');
-      span.textContent = message;
-      const btn = document.createElement('button');
-      btn.textContent = 'Undo';
-      btn.className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold text-[11px]';
-      btn.onclick = () => {
-        undoCallback();
-        el.remove();
+    function importJSONSession(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.state && parsed.state.team) {
+            state = parsed.state;
+            if (Array.isArray(parsed.savedTeams)) {
+              savedTeams = parsed.savedTeams;
+              persistSavedTeams();
+            }
+            const firstCourt = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+            ui.selectedPlayerId = firstCourt ? firstCourt.id : null;
+            saveState();
+            closeExportModal();
+            renderAll();
+            showToast('Loaded JSON session!', 'emerald');
+          } else {
+            showToast('Invalid JSON session file', 'rose');
+          }
+        } catch (err) {
+          showToast('Error reading JSON file', 'rose');
+        }
       };
-      el.appendChild(span);
-      el.appendChild(btn);
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 4500);
+      reader.readAsText(file);
     }
 
     // =========================================================================
     // KEYBOARD SHORTCUTS & INITIALIZATION
     // =========================================================================
-    document.addEventListener('keydown', function (e) {
-      const tag = document.activeElement ? document.activeElement.tagName.toUpperCase() : '';
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-      const key = e.key;
-      if (key === '1' || e.code === 'Digit1') {
+      const key = e.key.toLowerCase();
+      if (e.code === 'Digit1') {
         e.preventDefault();
         triggerStat(e.shiftKey ? 'FTA_MISS' : 'FTM');
-      } else if (key === '2' || e.code === 'Digit2') {
+      } else if (e.code === 'Digit2') {
         e.preventDefault();
         triggerStat(e.shiftKey ? '2PA_MISS' : '2PM');
-      } else if (key === '3' || e.code === 'Digit3') {
+      } else if (e.code === 'Digit3') {
         e.preventDefault();
         triggerStat(e.shiftKey ? '3PA_MISS' : '3PM');
-      } else {
-        switch (key.toUpperCase()) {
-          case 'R': e.preventDefault(); triggerStat('DREB'); break;
-          case 'O': e.preventDefault(); triggerStat('OREB'); break;
-          case 'A': e.preventDefault(); triggerStat('AST'); break;
-          case 'S': e.preventDefault(); triggerStat('STL'); break;
-          case 'B': e.preventDefault(); triggerStat('BLK'); break;
-          case 'T': e.preventDefault(); triggerStat('TOV'); break;
-          case 'F': e.preventDefault(); triggerStat('PF'); break;
-          case 'Z': e.preventDefault(); undoLastAction(); break;
-        }
+      } else if (key === 'r') {
+        e.preventDefault();
+        triggerStat('DREB');
+      } else if (key === 'o') {
+        e.preventDefault();
+        triggerStat('OREB');
+      } else if (key === 'a') {
+        e.preventDefault();
+        triggerStat('AST');
+      } else if (key === 's') {
+        e.preventDefault();
+        triggerStat('STL');
+      } else if (key === 'b') {
+        e.preventDefault();
+        triggerStat('BLK');
+      } else if (key === 't') {
+        e.preventDefault();
+        triggerStat('TOV');
+      } else if (key === 'f') {
+        e.preventDefault();
+        triggerStat('PF');
+      } else if (key === 'z') {
+        e.preventDefault();
+        undoLastAction();
       }
     });
 
     window.onload = function () {
+      loadSavedTeams();
+      loadState();
+      const firstCourt = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+      ui.selectedPlayerId = firstCourt ? firstCourt.id : null;
       renderAll();
     };
   </script>
