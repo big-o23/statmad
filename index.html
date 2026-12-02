@@ -713,9 +713,12 @@
       <p class="text-xs text-slate-400 mb-3">Download a shareable JPEG image of the box score, export CSV stats, or save a JSON backup.</p>
       <textarea id="export-preview-text" readonly rows="8"
                 class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-slate-200 focus:outline-none mb-4"></textarea>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <button type="button" onclick="downloadBoxScoreJPEG()" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
-          Download JPEG
+          Box Score + Chart JPEG
+        </button>
+        <button type="button" onclick="downloadAllPlayerShotChartsJPEG()" class="px-3 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-xs">
+          Player Shot Charts JPEG
         </button>
         <button type="button" onclick="copyBoxScoreText()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">
           Copy Summary
@@ -2574,14 +2577,142 @@
       openModal('export-modal');
     }
 
+    function drawHalfCourtOnCanvas(ctx, x0, y0, boxW, boxH, shotsList, titleText, subText) {
+      // Card background
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(x0, y0, boxW, boxH);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x0, y0, boxW, boxH);
+
+      // Header text inside court card
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 14px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(titleText, x0 + 12, y0 + 22);
+
+      if (subText) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        ctx.fillText(subText, x0 + 12, y0 + 38);
+      }
+
+      // Court area scaled from 500x470 coordinate space
+      const pad = 12;
+      const topOffset = subText ? 46 : 32;
+      const availW = boxW - pad * 2;
+      const availH = boxH - topOffset - pad;
+      const scale = Math.min(availW / 500, availH / 470);
+      const courtW = 500 * scale;
+      const courtH = 470 * scale;
+      const cx = x0 + (boxW - courtW) / 2;
+      const cy = y0 + topOffset + (availH - courtH) / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      // Court floor
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 500, 470);
+
+      // Outer boundary
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 10, 480, 450);
+
+      // 3-point arc & corners
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(40, 10);
+      ctx.lineTo(40, 150);
+      ctx.arc(250, 150, 210, Math.PI, 0, true);
+      ctx.lineTo(460, 10);
+      ctx.stroke();
+
+      // Key / Paint
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+      ctx.fillRect(170, 10, 160, 190);
+      ctx.strokeRect(170, 10, 160, 190);
+
+      // Free throw circle (top half solid, bottom half dashed)
+      ctx.beginPath();
+      ctx.arc(250, 200, 60, 0, Math.PI, false);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(250, 200, 60, Math.PI, 0, false);
+      ctx.stroke();
+      ctx.restore();
+
+      // Restricted area arc
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(250, 52, 40, 0, Math.PI, false);
+      ctx.stroke();
+
+      // Backboard & Rim
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(220, 40);
+      ctx.lineTo(280, 40);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(250, 52, 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Half-court center circle
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(250, 460, 60, Math.PI, 0, false);
+      ctx.stroke();
+
+      // Shot Markers
+      (shotsList || []).forEach(sh => {
+        if (sh.made) {
+          ctx.fillStyle = '#10b981';
+          ctx.strokeStyle = '#064e3b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sh.x, sh.y, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sh.x - 5.5, sh.y - 5.5);
+          ctx.lineTo(sh.x + 5.5, sh.y + 5.5);
+          ctx.moveTo(sh.x + 5.5, sh.y - 5.5);
+          ctx.lineTo(sh.x - 5.5, sh.y + 5.5);
+          ctx.stroke();
+        }
+      });
+
+      ctx.restore();
+    }
+
     function downloadBoxScoreJPEG() {
       const canvas = document.createElement('canvas');
       const players = state.team.players;
       const rowHeight = 34;
       const headerHeight = 148;
-      const footerHeight = 76;
+      const footerHeight = 62;
+      const courtSectionHeight = 430;
       const width = 1280;
-      const height = Math.max(340, headerHeight + (players.length * rowHeight) + footerHeight);
+      const tableBottom = headerHeight + (players.length * rowHeight) + footerHeight;
+      const height = tableBottom + courtSectionHeight;
 
       canvas.width = width;
       canvas.height = height;
@@ -2604,7 +2735,7 @@
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 13px Inter, system-ui, sans-serif';
       const dateLabel = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-      ctx.fillText(`STAT MAD BOX SCORE  •  ${formatPeriod(state.period)} (${formatVideoTime(state.videoSeconds)})  •  ${dateLabel}`, 42, 85);
+      ctx.fillText(`STAT MAD BOX SCORE & SHOT CHART  •  ${formatPeriod(state.period)} (${formatVideoTime(state.videoSeconds)})  •  ${dateLabel}`, 42, 85);
 
       const cols = [
         { label: 'PLAYER', x: 36, align: 'left' },
@@ -2744,12 +2875,98 @@
         ctx.fillText(v, c.x, totTextY);
       });
 
+      // All Players Shot Chart Section below Box Score
+      const chartY = tableBottom + 4;
+      const allShots = state.shots || [];
+      const madeCount = allShots.filter(s => s.made).length;
+      const missCount = allShots.length - madeCount;
+      const subSummary = `All Players Plotted Shots: ${madeCount}/${allShots.length} (${allShots.length > 0 ? Math.round((madeCount / allShots.length) * 100) : 0}%)   •   ● Made (${madeCount})   ✕ Missed (${missCount})`;
+
+      drawHalfCourtOnCanvas(
+        ctx,
+        24,
+        chartY,
+        width - 48,
+        courtSectionHeight - 24,
+        allShots,
+        `${state.team.name} — ALL PLAYERS SHOT CHART`,
+        subSummary
+      );
+
       const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_boxscore.jpg`;
+      a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_boxscore_shotchart.jpg`;
       a.click();
-      showToast('Box Score JPEG downloaded', false);
+      showToast('Box Score + All Players Shot Chart JPEG downloaded', false);
+    }
+
+    function downloadAllPlayerShotChartsJPEG() {
+      const players = state.team.players;
+      if (!players || players.length === 0) {
+        showToast('No players on roster to export shot charts.', false);
+        return;
+      }
+
+      const colsCount = players.length <= 2 ? Math.max(1, players.length) : 3;
+      const rowsCount = Math.ceil(players.length / colsCount);
+      const cardW = 396;
+      const cardH = 400;
+      const gap = 18;
+      const margin = 24;
+      const headerHeight = 112;
+
+      const width = margin * 2 + (colsCount * cardW) + ((colsCount - 1) * gap);
+      const height = headerHeight + (rowsCount * cardH) + ((rowsCount - 1) * gap) + margin;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = state.team.color || '#f59e0b';
+      ctx.fillRect(0, 0, width, 8);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(margin, 22, width - margin * 2, 72);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 22px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${state.team.name} — PLAYER SHOT CHARTS`, margin + 18, 56);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 13px Inter, system-ui, sans-serif';
+      const dateLabel = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      ctx.fillText(`vs ${state.oppName} (${getTeamScore()}-${state.oppScore})  •  ${formatPeriod(state.period)}  •  ${dateLabel}  •  ● Made   ✕ Missed`, margin + 18, 78);
+
+      players.forEach((p, idx) => {
+        const r = Math.floor(idx / colsCount);
+        const c = idx % colsCount;
+        const x0 = margin + c * (cardW + gap);
+        const y0 = headerHeight + r * (cardH + gap);
+
+        const pShots = (state.shots || []).filter(sh => sh.playerId === p.id);
+        const s = p.stats;
+        const pts = calculatePoints(s);
+        const fgm = s.fg2m + s.fg3m;
+        const fga = s.fg2a + s.fg3a;
+        const numPrefix = p.number && p.number !== '-' ? `#${p.number} ` : '';
+        const title = `${numPrefix}${p.name} (${pts} PTS)`;
+        const sub = `FG: ${fgm}-${fga}  •  2PT: ${s.fg2m}-${s.fg2a}  •  3PT: ${s.fg3m}-${s.fg3a}  •  Plotted: ${pShots.length}`;
+
+        drawHalfCourtOnCanvas(ctx, x0, y0, cardW, cardH, pShots, title, sub);
+      });
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_player_shot_charts.jpg`;
+      a.click();
+      showToast('Combined Player Shot Charts JPEG downloaded', false);
     }
 
     function copyBoxScoreText() {
