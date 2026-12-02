@@ -71,8 +71,8 @@
   <!-- TOP SCOREBOARD, SAVED TEAMS & VIDEO CONTROL HEADER -->
   <header class="shrink-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg z-30">
     <!-- Top Row: App Brand, Saved Teams & Actions -->
-    <div class="max-w-[1600px] mx-auto px-2 sm:px-4 pt-1.5 pb-1 flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800/70">
-      <div class="flex items-center gap-1.5 min-w-0">
+    <div class="max-w-[1600px] mx-auto px-2 sm:px-4 pt-1.5 pb-1 flex items-center justify-between gap-1.5 border-b border-slate-800/70">
+      <div class="flex items-center gap-1.5 min-w-0 flex-1">
         <div class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />
@@ -82,18 +82,19 @@
         <span class="font-extrabold text-xs sm:text-sm tracking-tight text-white shrink-0">Stat Mad</span>
 
         <!-- Saved Teams Selector -->
-        <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-lg px-1.5 py-0.5 ml-1">
+        <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-lg px-1.5 py-0.5 ml-0.5 min-w-0">
           <select id="saved-team-select" onchange="loadSavedTeamById(this.value)" title="Switch Saved Team"
-                  class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none max-w-[130px] sm:max-w-[190px] truncate">
+                  class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none max-w-[140px] sm:max-w-[200px] truncate">
             <option value="">-- No Saved Teams --</option>
           </select>
         </div>
       </div>
 
-      <!-- Right Global Controls: New Game, History, Undo, Export -->
-      <div class="flex items-center gap-1 sm:gap-1.5">
+      <!-- Right Global Controls: Desktop Full Buttons + Mobile Undo & Game Menu -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <!-- Desktop Action Buttons -->
         <button type="button" onclick="openNewGameModal()" title="Start New Game vs Opposition"
-                class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition">
+                class="hidden sm:flex px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[11px] font-bold items-center gap-1 transition">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
@@ -101,7 +102,7 @@
         </button>
 
         <button type="button" onclick="openGameHistoryModal()" title="View & Restore Past Games"
-                class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold flex items-center gap-1 transition">
+                class="hidden sm:flex px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold items-center gap-1 transition">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -109,34 +110,71 @@
           <span id="history-count-badge" class="hidden px-1 py-0.2 rounded bg-indigo-500/30 text-[9px] font-extrabold text-indigo-200">0</span>
         </button>
 
+        <!-- Undo Always Visible -->
         <button type="button" id="undo-btn" onclick="undoLastAction()" disabled
-                class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center gap-1 transition">
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center gap-1 transition">
           <svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
           </svg>
           <span>Undo</span>
         </button>
 
+        <!-- Desktop Export, Backup & Reset -->
         <button type="button" onclick="openExportModal()" title="Export Box Score / JPEG / CSV / JSON"
-                class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold flex items-center gap-1 transition">
+                class="hidden sm:flex px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold items-center gap-1 transition">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          <span class="hidden sm:inline">Export</span>
+          <span>Export</span>
         </button>
 
         <button type="button" onclick="openBackupModal()" title="Full Backup & Restore (Teams, Games, Scores)"
-                class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-[11px] font-semibold flex items-center gap-1 transition">
+                class="hidden sm:flex px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-[11px] font-semibold items-center gap-1 transition">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
           </svg>
-          <span class="hidden sm:inline">Backup</span>
+          <span>Backup</span>
         </button>
 
         <button type="button" onclick="openResetModal()" title="Reset Current Game"
                 class="hidden sm:flex px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-[11px] font-semibold items-center gap-1 transition">
           <span>Reset</span>
         </button>
+
+        <!-- Mobile-Only Game Menu Button & Popover -->
+        <div class="relative sm:hidden">
+          <button type="button" id="mobile-game-menu-btn" onclick="toggleMobileGameMenu(event)"
+                  class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-extrabold text-slate-200 flex items-center gap-1 transition">
+            <span>•••</span>
+            <span id="mobile-menu-hist-dot" class="hidden w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+          </button>
+
+          <div id="mobile-game-menu-dropdown"
+               class="hidden absolute right-0 top-full mt-1.5 w-48 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 z-50 space-y-1">
+            <button type="button" onclick="closeMobileGameMenu(); openNewGameModal();"
+                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-300 text-xs font-extrabold flex items-center gap-2">
+              <span>＋</span><span>New Game</span>
+            </button>
+            <button type="button" onclick="closeMobileGameMenu(); openGameHistoryModal();"
+                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-indigo-300 text-xs font-bold flex items-center justify-between">
+              <span class="flex items-center gap-2"><span>🕒</span><span>Game History</span></span>
+              <span id="mobile-menu-hist-count" class="px-1.5 py-0.5 rounded bg-indigo-500/25 text-[10px] font-extrabold">0</span>
+            </button>
+            <button type="button" onclick="closeMobileGameMenu(); openExportModal();"
+                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-emerald-300 text-xs font-bold flex items-center gap-2">
+              <span>⬇</span><span>Export JPEG / CSV</span>
+            </button>
+            <button type="button" onclick="closeMobileGameMenu(); openBackupModal();"
+                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-sky-300 text-xs font-bold flex items-center gap-2">
+              <span>📦</span><span>Full Backup &amp; Restore</span>
+            </button>
+            <div class="border-t border-slate-800 my-1"></div>
+            <button type="button" onclick="closeMobileGameMenu(); openResetModal();"
+                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-500/15 text-rose-400 text-xs font-bold flex items-center gap-2">
+              <span>↺</span><span>Reset Current Game</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -201,32 +239,46 @@
     <!-- LEFT COLUMN: ROSTER & ON-COURT SUBSTITUTIONS -->
     <section id="panel-roster" class="hidden lg:flex lg:col-span-4 xl:col-span-3 flex-col gap-2.5 min-h-0 overflow-y-auto lg:overflow-visible pb-2 lg:pb-0">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-lg flex-1 flex flex-col">
-        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
-          <div>
+        <div class="flex items-center justify-between gap-1.5 mb-2">
+          <div class="min-w-0">
             <h2 class="font-bold text-sm uppercase tracking-wider text-slate-300">Team Roster</h2>
-            <p class="text-[11px] text-slate-400">Tap player to select • <span class="text-emerald-400 font-semibold">IN</span> tracks +/-</p>
+            <p class="text-[11px] text-slate-400 truncate">Tap player • <span class="text-emerald-400 font-semibold">IN</span> tracks +/-</p>
           </div>
-          <div class="flex flex-wrap items-center gap-1">
-            <button type="button" onclick="saveCurrentTeam()" title="Update Saved Team Roster"
-                    class="px-2 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">
-              Save
-            </button>
-            <button type="button" onclick="openSaveTeamAsModal()" title="Save As New Team"
-                    class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition">
-              Save As
-            </button>
-            <button type="button" onclick="createNewBlankTeam()" title="Create New Blank Team"
-                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition">
-              New Team
-            </button>
-            <button type="button" id="delete-saved-team-btn" onclick="deleteSelectedSavedTeam()" title="Delete Selected Saved Team"
-                    class="hidden px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-[11px] font-bold transition">
-              Del Team
-            </button>
-            <button type="button" onclick="openBulkImportModal()"
-                    class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition">
-              Import
-            </button>
+
+          <!-- Primary Daily Controls + Grouped Team Options Dropdown -->
+          <div class="flex items-center gap-1 shrink-0">
+            <div class="relative">
+              <button type="button" id="team-options-btn" onclick="toggleTeamOptionsMenu(event)"
+                      class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 transition">
+                <span>Team</span>
+                <span class="text-[9px] text-slate-400">▾</span>
+              </button>
+
+              <div id="team-options-dropdown"
+                   class="hidden absolute right-0 top-full mt-1.5 w-44 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 z-40 space-y-1">
+                <button type="button" onclick="closeTeamOptionsMenu(); saveCurrentTeam();"
+                        class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-emerald-300 text-xs font-extrabold">
+                  Save Team
+                </button>
+                <button type="button" onclick="closeTeamOptionsMenu(); openSaveTeamAsModal();"
+                        class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-sky-300 text-xs font-bold">
+                  Save Team As...
+                </button>
+                <button type="button" onclick="closeTeamOptionsMenu(); openBulkImportModal();"
+                        class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-indigo-300 text-xs font-bold">
+                  Bulk Import Roster
+                </button>
+                <button type="button" onclick="closeTeamOptionsMenu(); createNewBlankTeam();"
+                        class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800 text-slate-200 text-xs font-bold">
+                  New Team
+                </button>
+                <button type="button" id="delete-saved-team-btn" onclick="closeTeamOptionsMenu(); deleteSelectedSavedTeam();"
+                        class="hidden w-full text-left px-3 py-1.5 rounded-xl hover:bg-rose-500/15 text-rose-400 text-xs font-bold border-t border-slate-800 pt-2">
+                  Delete Saved Team
+                </button>
+              </div>
+            </div>
+
             <button type="button" id="toggle-edit-roster-btn" onclick="toggleEditRosterMode()"
                     class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold transition">
               Edit
@@ -284,23 +336,10 @@
       <!-- STAT ENTRY PAD CARD -->
       <div id="stat-pad-card" class="flex-1 lg:flex-none bg-slate-900 border border-slate-800 rounded-2xl p-2 sm:p-3.5 shadow-lg flex flex-col justify-between min-h-0">
 
-        <!-- Active Player Banner & Mode Toggle -->
+        <!-- Streamlined Active Player Banner & Mode Toggle -->
         <div class="shrink-0 flex items-center justify-between gap-2 pb-1.5 sm:pb-2.5 border-b border-slate-800">
-          <div class="flex items-center gap-2 min-w-0">
-            <div id="selected-player-badge" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center font-black text-sm sm:text-base text-amber-400 shrink-0">
-              #--
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span id="selected-player-name" class="font-extrabold text-sm sm:text-base text-white truncate">Select a Player</span>
-                <span id="selected-player-team-pill" class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300">TEAM</span>
-              </div>
-              <p id="selected-player-line" class="text-[10px] sm:text-xs text-slate-400 truncate">Tap any player to begin tracking</p>
-            </div>
-          </div>
-
-          <!-- Entry Mode Switch: Stat Buttons vs Interactive Shot Chart -->
-          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 shrink-0">
+          <!-- Entry Mode Switch on Mobile Left / Desktop Right -->
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 shrink-0 lg:order-2">
             <button type="button" id="mode-buttons-btn" onclick="setEntryMode('buttons')"
                     class="px-2 sm:px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 transition">
               Stat Pad
@@ -310,10 +349,24 @@
               Shot Chart
             </button>
           </div>
+
+          <!-- Compact Selected Player Info Pill -->
+          <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 lg:order-1">
+            <div id="selected-player-badge" class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center font-black text-xs sm:text-base text-amber-400 shrink-0">
+              #--
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="selected-player-name" class="font-extrabold text-xs sm:text-base text-white truncate">Select a Player</span>
+                <span id="selected-player-team-pill" class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300">TEAM</span>
+              </div>
+              <p id="selected-player-line" class="text-[10px] sm:text-xs text-slate-400 truncate">Tap any player to begin</p>
+            </div>
+          </div>
         </div>
 
         <!-- MODE 1: STAT BUTTONS PAD (ASCENDING POINTS LEFT-TO-RIGHT: 1PT -> 2PT -> 3PT) -->
-        <div id="stat-buttons-view" class="flex-1 flex flex-col justify-between gap-2 pt-2 min-h-0">
+        <div id="stat-buttons-view" class="flex-1 flex flex-col justify-between gap-1.5 sm:gap-2 pt-1.5 sm:pt-2 min-h-0">
 
           <!-- Row 1: Made Shots (1 PT -> 2 PT -> 3 PT) -->
           <div class="grid grid-cols-3 gap-2">
@@ -348,19 +401,19 @@
           <!-- Row 2: Missed Shots (1 PT -> 2 PT -> 3 PT) -->
           <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="handleStatClick('FT_MISS')"
-                    class="rounded-xl bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 py-3 sm:py-3.5 px-2 text-center transition">
+                    class="rounded-xl bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 py-2.5 sm:py-3.5 px-2 text-center transition">
               <div class="text-xs sm:text-sm font-extrabold text-slate-200">FT MISS</div>
               <div class="text-[10px] text-slate-400 mt-0.5">1 PT Miss</div>
             </button>
 
             <button type="button" onclick="handleStatClick('2PT_MISS')"
-                    class="rounded-xl bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 py-3 sm:py-3.5 px-2 text-center transition">
+                    class="rounded-xl bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 py-2.5 sm:py-3.5 px-2 text-center transition">
               <div class="text-xs sm:text-sm font-extrabold text-slate-200">2PT MISS</div>
               <div class="text-[10px] text-slate-400 mt-0.5">2 PTS Miss</div>
             </button>
 
             <button type="button" onclick="handleStatClick('3PT_MISS')"
-                    class="rounded-xl bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 py-3 sm:py-3.5 px-2 text-center transition">
+                    class="rounded-xl bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] border border-slate-700/80 py-2.5 sm:py-3.5 px-2 text-center transition">
               <div class="text-xs sm:text-sm font-extrabold text-slate-200">3PT MISS</div>
               <div class="text-[10px] text-slate-400 mt-0.5">3 PTS Miss</div>
             </button>
@@ -411,16 +464,32 @@
             </button>
           </div>
 
-          <!-- Compact Quick-Note Input Bar -->
-          <form onsubmit="handleQuickPadNoteSubmit(event)" class="shrink-0 bg-slate-950/90 border border-slate-800/90 rounded-xl px-2 py-1 flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-            <input type="text" id="quick-pad-note-input" placeholder="Quick film note (tags current time & player)..."
-                   class="flex-1 min-w-0 bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none py-0.5" />
-            <button type="submit"
-                    class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-extrabold transition">
-              + Note
+          <!-- Collapsible Quick-Note Pill / Input Bar -->
+          <div class="shrink-0">
+            <button type="button" id="quick-note-expand-btn" onclick="expandQuickNoteBar()"
+                    class="lg:hidden w-full py-1.5 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-800/80 border border-slate-800/90 text-[11px] font-semibold text-slate-400 flex items-center justify-between transition">
+              <span class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>+ Add Quick Film Note...</span>
+              </span>
+              <span id="quick-note-pill-count" class="text-[10px] font-bold text-amber-400">0 notes</span>
             </button>
-          </form>
+
+            <form id="quick-pad-note-form" onsubmit="handleQuickPadNoteSubmit(event)"
+                  class="hidden lg:flex bg-slate-950/90 border border-slate-800/90 rounded-xl px-2 py-1 items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <input type="text" id="quick-pad-note-input" placeholder="Quick film note (tags current time & player)..."
+                     class="flex-1 min-w-0 bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none py-0.5" />
+              <button type="submit"
+                      class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-extrabold transition">
+                + Note
+              </button>
+              <button type="button" onclick="collapseQuickNoteBar()" title="Collapse"
+                      class="lg:hidden shrink-0 px-1.5 py-1 rounded-lg text-slate-500 hover:text-slate-300 text-xs">
+                ✕
+              </button>
+            </form>
+          </div>
 
           <!-- Desktop Keyboard Shortcut Legend -->
           <div class="hidden lg:flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
@@ -506,11 +575,27 @@
               Notes (<span id="notes-count">0</span>)
             </button>
           </div>
-          <span id="boxscore-team-label" class="text-xs font-bold uppercase tracking-wider text-amber-400">MY TEAM</span>
+          <div class="flex items-center gap-2">
+            <!-- Mobile Box Score View Toggle: Compact Cards vs Full Table -->
+            <div id="mobile-box-view-toggle" class="lg:hidden flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+              <button type="button" id="box-view-cards-btn" onclick="setMobileBoxView('cards')"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500 text-slate-950 transition">
+                Summary
+              </button>
+              <button type="button" id="box-view-table-btn" onclick="setMobileBoxView('table')"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-slate-400 transition">
+                Full Table
+              </button>
+            </div>
+            <span id="boxscore-team-label" class="text-xs font-bold uppercase tracking-wider text-amber-400">MY TEAM</span>
+          </div>
         </div>
 
+        <!-- MOBILE CARD-STYLE BOX SCORE SUMMARY -->
+        <div id="boxscore-mobile-cards" class="lg:hidden space-y-2"></div>
+
         <!-- BOX SCORE TABLE -->
-        <div id="boxscore-tab-content" class="overflow-x-auto">
+        <div id="boxscore-tab-content" class="hidden lg:block overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs tabular-nums">
             <thead>
               <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
@@ -902,8 +987,90 @@
       shotFilter: 'player',
       bottomTab: 'boxscore',
       mobileNav: 'live',
+      mobileBoxView: 'cards',
+      expandedBoxPlayerId: null,
       editRosterMode: false
     };
+
+    function toggleMobileGameMenu(event) {
+      if (event) event.stopPropagation();
+      const dd = document.getElementById('mobile-game-menu-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+      closeTeamOptionsMenu();
+    }
+
+    function closeMobileGameMenu() {
+      const dd = document.getElementById('mobile-game-menu-dropdown');
+      if (dd) dd.classList.add('hidden');
+    }
+
+    function toggleTeamOptionsMenu(event) {
+      if (event) event.stopPropagation();
+      const dd = document.getElementById('team-options-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+      closeMobileGameMenu();
+    }
+
+    function closeTeamOptionsMenu() {
+      const dd = document.getElementById('team-options-dropdown');
+      if (dd) dd.classList.add('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      closeMobileGameMenu();
+      closeTeamOptionsMenu();
+    });
+
+    function expandQuickNoteBar() {
+      const btn = document.getElementById('quick-note-expand-btn');
+      const form = document.getElementById('quick-pad-note-form');
+      const input = document.getElementById('quick-pad-note-input');
+      if (btn) btn.classList.add('hidden');
+      if (form) {
+        form.classList.remove('hidden');
+        form.classList.add('flex');
+      }
+      if (input) input.focus();
+    }
+
+    function collapseQuickNoteBar() {
+      if (window.innerWidth >= 1024) return;
+      const btn = document.getElementById('quick-note-expand-btn');
+      const form = document.getElementById('quick-pad-note-form');
+      if (form) {
+        form.classList.add('hidden');
+        form.classList.remove('flex');
+      }
+      if (btn) btn.classList.remove('hidden');
+    }
+
+    function setMobileBoxView(view) {
+      ui.mobileBoxView = view;
+      const cardsBtn = document.getElementById('box-view-cards-btn');
+      const tableBtn = document.getElementById('box-view-table-btn');
+      const cardsContainer = document.getElementById('boxscore-mobile-cards');
+      const tableContainer = document.getElementById('boxscore-tab-content');
+
+      if (cardsBtn && tableBtn) {
+        if (view === 'cards') {
+          cardsBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500 text-slate-950 transition';
+          tableBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold text-slate-400 transition';
+        } else {
+          tableBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500 text-slate-950 transition';
+          cardsBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold text-slate-400 transition';
+        }
+      }
+
+      if (window.innerWidth < 1024 && ui.bottomTab === 'boxscore') {
+        if (cardsContainer) cardsContainer.classList.toggle('hidden', view !== 'cards');
+        if (tableContainer) tableContainer.classList.toggle('hidden', view !== 'table');
+      }
+    }
+
+    function toggleBoxCardExpand(playerId) {
+      ui.expandedBoxPlayerId = ui.expandedBoxPlayerId === playerId ? null : playerId;
+      renderBoxScore();
+    }
 
     function loadSavedTeams() {
       try {
@@ -1297,6 +1464,8 @@
       const timerBtn = document.getElementById('video-timer-toggle');
       const undoBtn = document.getElementById('undo-btn');
       const histBadge = document.getElementById('history-count-badge');
+      const mobileHistDot = document.getElementById('mobile-menu-hist-dot');
+      const mobileHistCount = document.getElementById('mobile-menu-hist-count');
 
       if (teamNameInput && document.activeElement !== teamNameInput) teamNameInput.value = state.team.name || 'MY TEAM';
       if (teamColorInput) teamColorInput.value = state.team.color || '#f59e0b';
@@ -1325,6 +1494,12 @@
       if (histBadge) {
         histBadge.textContent = gameHistory.length;
         histBadge.classList.toggle('hidden', gameHistory.length === 0);
+      }
+      if (mobileHistDot) {
+        mobileHistDot.classList.toggle('hidden', gameHistory.length === 0);
+      }
+      if (mobileHistCount) {
+        mobileHistCount.textContent = gameHistory.length;
       }
     }
 
@@ -1398,6 +1573,7 @@
       input.value = '';
       saveState();
       renderNotes();
+      collapseQuickNoteBar();
       showToast('Film note added', false);
     }
 
@@ -1994,7 +2170,7 @@
         badge.textContent = '#--';
         nameEl.textContent = 'Select a Player';
         teamPill.classList.add('hidden');
-        lineEl.textContent = 'Add or import a team roster to start tracking';
+        lineEl.textContent = 'Add or import a team roster to start';
         return;
       }
 
@@ -2005,7 +2181,7 @@
       nameEl.textContent = player.name;
       teamPill.textContent = state.team.name;
       teamPill.classList.remove('hidden');
-      lineEl.textContent = `${pts} PTS • ${reb} REB • ${player.stats.ast} AST • ${player.stats.pf} PF • ${formatPlusMinus(pm)} +/-`;
+      lineEl.textContent = `${pts}p • ${reb}r • ${player.stats.ast}a • ${player.stats.pf}f • ${formatPlusMinus(pm)}`;
     }
 
     function setEntryMode(mode) {
@@ -2123,9 +2299,11 @@
       const pbpBtn = document.getElementById('tab-pbp-btn');
       const notesBtn = document.getElementById('tab-notes-btn');
 
+      const boxCards = document.getElementById('boxscore-mobile-cards');
       const boxContent = document.getElementById('boxscore-tab-content');
       const pbpContent = document.getElementById('pbp-tab-content');
       const notesContent = document.getElementById('notes-tab-content');
+      const viewToggle = document.getElementById('mobile-box-view-toggle');
 
       const activeBtnClass = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition';
       const idleBtnClass = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 hover:text-white transition';
@@ -2134,16 +2312,36 @@
       pbpBtn.className = tab === 'pbp' ? activeBtnClass : idleBtnClass;
       if (notesBtn) notesBtn.className = tab === 'notes' ? activeBtnClass : idleBtnClass;
 
-      boxContent.classList.toggle('hidden', tab !== 'boxscore');
+      if (viewToggle) viewToggle.classList.toggle('hidden', tab !== 'boxscore');
+
+      if (tab === 'boxscore') {
+        if (window.innerWidth < 1024) {
+          if (boxCards) boxCards.classList.toggle('hidden', ui.mobileBoxView !== 'cards');
+          if (boxContent) boxContent.classList.toggle('hidden', ui.mobileBoxView !== 'table');
+        } else {
+          if (boxCards) boxCards.classList.add('hidden');
+          if (boxContent) boxContent.classList.remove('hidden');
+        }
+      } else {
+        if (boxCards) boxCards.classList.add('hidden');
+        if (boxContent) boxContent.classList.add('hidden');
+      }
+
       pbpContent.classList.toggle('hidden', tab !== 'pbp');
       if (notesContent) notesContent.classList.toggle('hidden', tab !== 'notes');
       if (tab === 'notes') renderNotes();
     }
 
     function renderNotes() {
+      const notesCount = (state.notes || []).length;
       const notesCountEl = document.getElementById('notes-count');
       if (notesCountEl) {
-        notesCountEl.textContent = (state.notes || []).length;
+        notesCountEl.textContent = notesCount;
+      }
+
+      const pillCountEl = document.getElementById('quick-note-pill-count');
+      if (pillCountEl) {
+        pillCountEl.textContent = notesCount === 1 ? '1 note' : `${notesCount} notes`;
       }
 
       const previewEl = document.getElementById('note-context-preview');
@@ -2227,6 +2425,7 @@
       document.getElementById('boxscore-team-label').textContent = `${state.team.name} vs ${state.oppName}`;
       const tbody = document.getElementById('boxscore-tbody');
       const tfoot = document.getElementById('boxscore-tfoot');
+      const mobileCards = document.getElementById('boxscore-mobile-cards');
 
       let totals = createEmptyStats();
 
@@ -2269,6 +2468,58 @@
           </tr>
         `;
       }).join('');
+
+      if (mobileCards) {
+        if (state.team.players.length === 0) {
+          mobileCards.innerHTML = `<div class="text-xs text-slate-500 text-center py-6 border border-dashed border-slate-800 rounded-xl">No players added yet.</div>`;
+        } else {
+          mobileCards.innerHTML = state.team.players.map(p => {
+            const s = p.stats;
+            const pts = calculatePoints(s);
+            const reb = s.oreb + s.dreb;
+            const fgm = s.fg2m + s.fg3m;
+            const fga = s.fg2a + s.fg3a;
+            const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(0) + '%' : '-';
+            const eff = calculateEFF(s);
+            const pm = s.plusMinus || 0;
+            const pmColor = pm > 0 ? 'text-emerald-400' : pm < 0 ? 'text-rose-400' : 'text-slate-400';
+            const isExpanded = ui.expandedBoxPlayerId === p.id;
+
+            return `
+              <div onclick="toggleBoxCardExpand('${p.id}')"
+                   class="rounded-xl bg-slate-950/90 border ${ui.selectedPlayerId === p.id ? 'border-amber-500/60' : 'border-slate-800'} p-2.5 cursor-pointer transition">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-xs font-mono font-bold text-slate-400">#${escapeHtml(p.number)}</span>
+                    <span class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}</span>
+                    ${p.onCourt ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>' : ''}
+                  </div>
+                  <div class="flex items-center gap-2 text-[11px] tabular-nums shrink-0">
+                    <span class="font-black text-amber-400">${pts}<span class="text-[9px] font-semibold text-slate-400">p</span></span>
+                    <span class="font-bold text-slate-200">${reb}<span class="text-[9px] font-semibold text-slate-400">r</span></span>
+                    <span class="font-bold text-slate-200">${s.ast}<span class="text-[9px] font-semibold text-slate-400">a</span></span>
+                    <span class="font-semibold text-slate-300">${s.pf}<span class="text-[9px] text-slate-400">f</span></span>
+                    <span class="font-bold ${pmColor}">${formatPlusMinus(pm)}</span>
+                    <span class="text-[10px] text-slate-500">${isExpanded ? '▴' : '▾'}</span>
+                  </div>
+                </div>
+                ${isExpanded ? `
+                  <div class="mt-2 pt-2 border-t border-slate-800/80 grid grid-cols-4 gap-1.5 text-[10px] tabular-nums text-slate-300">
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">FG (${fgPct})</span><strong class="text-white">${fgm}-${fga}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">2PT / 3PT</span><strong class="text-emerald-300">${s.fg2m}-${s.fg2a}</strong> / <strong class="text-amber-300">${s.fg3m}-${s.fg3a}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">FT</span><strong class="text-sky-300">${s.ftm}-${s.fta}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">EFF</span><strong class="text-amber-400">${eff}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">OREB / DREB</span><strong>${s.oreb} / ${s.dreb}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">STL</span><strong>${s.stl}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">BLK</span><strong>${s.blk}</strong></div>
+                    <div class="bg-slate-900 rounded-lg px-2 py-1"><span class="text-slate-500 block">TOV</span><strong class="text-rose-300">${s.tov}</strong></div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('');
+        }
+      }
 
       const totPts = calculatePoints(totals);
       const totReb = totals.oreb + totals.dreb;
@@ -3239,6 +3490,16 @@
 
     window.addEventListener('resize', () => {
       setMobileNav(ui.mobileNav);
+      setBottomTab(ui.bottomTab);
+      if (window.innerWidth >= 1024) {
+        const form = document.getElementById('quick-pad-note-form');
+        if (form) {
+          form.classList.remove('hidden');
+          form.classList.add('flex');
+        }
+      } else {
+        collapseQuickNoteBar();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -3293,6 +3554,7 @@
       }
       if (window.innerWidth < 1024) {
         setMobileNav('live');
+        setMobileBoxView('cards');
       }
       renderAll();
     }
