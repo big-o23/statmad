@@ -141,6 +141,14 @@
           <span class="hidden sm:inline">Export</span>
         </button>
 
+        <button type="button" onclick="openBackupModal()" title="Full Backup & Restore (Teams, Games, Scores)"
+                class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-[11px] font-semibold flex items-center gap-1 transition">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <span class="hidden sm:inline">Backup</span>
+        </button>
+
         <button type="button" onclick="openResetModal()" title="Reset Current Game"
                 class="hidden sm:flex px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-[11px] font-semibold items-center gap-1 transition">
           <span>Reset</span>
@@ -445,6 +453,18 @@
                 ✕ MISSED SHOT
               </button>
             </div>
+
+            <!-- Shot Chart Scope Filter: Selected Player vs All Players -->
+            <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button type="button" id="shot-filter-player" onclick="setShotFilter('player')"
+                      class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 transition">
+                Player Shots
+              </button>
+              <button type="button" id="shot-filter-all" onclick="setShotFilter('all')"
+                      class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition">
+                All Players
+              </button>
+            </div>
           </div>
 
           <div class="w-full max-w-[440px] bg-slate-950 border border-slate-800 rounded-2xl p-2 shadow-inner">
@@ -737,6 +757,77 @@
     </div>
   </div>
 
+  <!-- FULL BACKUP & RESTORE MODAL -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Full Backup &amp; Restore</h3>
+          <p class="text-[11px] text-slate-400">Back up or transfer all saved teams, game history, active scores, notes &amp; shot charts.</p>
+        </div>
+        <button type="button" onclick="closeModal('backup-modal')" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <!-- Summary Counters -->
+      <div id="backup-summary-bar" class="grid grid-cols-3 gap-2 my-2.5 shrink-0">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 text-center">
+          <div id="backup-teams-count" class="text-sm font-black text-amber-400">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Saved Teams</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 text-center">
+          <div id="backup-games-count" class="text-sm font-black text-indigo-400">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Archived Games</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 text-center">
+          <div id="backup-events-count" class="text-sm font-black text-emerald-400">0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Active Plays</div>
+        </div>
+      </div>
+
+      <!-- Export Backup Actions -->
+      <div class="space-y-2 mb-3 shrink-0">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">1. Create Backup</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="downloadJSONSession()"
+                  class="px-3 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>⬇ Download Backup (.json)</span>
+          </button>
+          <button type="button" onclick="copyFullBackupToClipboard()"
+                  class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>📋 Copy Backup Text</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Restore Backup Actions -->
+      <div class="space-y-2 flex-1 min-h-0 flex flex-col">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Restore From File or Pasted Text</span>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <input type="checkbox" id="backup-merge-chk" checked class="rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0" />
+            <span>Merge with existing teams &amp; history</span>
+          </label>
+        </div>
+
+        <label class="w-full py-2.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-dashed border-indigo-500/50 text-indigo-200 font-bold text-xs text-center cursor-pointer shrink-0 transition">
+          📂 Choose Backup File (.json) to Restore
+          <input type="file" accept=".json,application/json" onchange="handleBackupFileUpload(event)" class="hidden" />
+        </label>
+
+        <textarea id="backup-paste-textarea" rows="4"
+                  placeholder="Or paste copied backup text here and tap Restore Pasted Backup..."
+                  class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono text-[10px] text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+
+        <div class="flex justify-end gap-2 pt-1 shrink-0">
+          <button type="button" onclick="closeModal('backup-modal')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Close</button>
+          <button type="button" onclick="restoreFromPastedBackup()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+            Restore Pasted Backup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'statmad_single_team_v3';
     const SAVED_TEAMS_KEY = 'statmad_saved_teams_v3';
@@ -803,6 +894,7 @@
       pendingStat: null,
       entryMode: 'buttons',
       shotMake: true,
+      shotFilter: 'player',
       bottomTab: 'boxscore',
       mobileNav: 'live',
       editRosterMode: false
@@ -969,109 +1061,68 @@
       renderBoxScore();
       renderPlayByPlay();
       renderNotes();
-      document.getElementById('undo-btn').disabled = state.events.length === 0;
-      const badge = document.getElementById('history-count-badge');
-      if (badge) {
-        badge.textContent = gameHistory.length;
-        badge.classList.toggle('hidden', gameHistory.length === 0);
-      }
     }
 
-    function handleQuickPadNoteSubmit(e) {
-      e.preventDefault();
-      const input = document.getElementById('quick-pad-note-input');
-      if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
+    function calculatePoints(s) {
+      if (!s) return 0;
+      return (s.ftm || 0) + ((s.fg2m || 0) * 2) + ((s.fg3m || 0) * 3);
+    }
 
-      const selectedPl = ui.selectedPlayerId ? findPlayer(ui.selectedPlayerId) : null;
-      if (!Array.isArray(state.notes)) state.notes = [];
+    function calculateEFF(s) {
+      if (!s) return 0;
+      const pts = calculatePoints(s);
+      const reb = (s.oreb || 0) + (s.dreb || 0);
+      const fgm = (s.fg2m || 0) + (s.fg3m || 0);
+      const fga = (s.fg2a || 0) + (s.fg3a || 0);
+      const missedFG = Math.max(0, fga - fgm);
+      const missedFT = Math.max(0, (s.fta || 0) - (s.ftm || 0));
+      return (pts + reb + (s.ast || 0) + (s.stl || 0) + (s.blk || 0)) - (missedFG + missedFT + (s.tov || 0));
+    }
 
-      state.notes.unshift({
-        id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        period: state.period,
-        periodLabel: formatPeriod(state.period),
-        videoTime: formatVideoTime(state.videoSeconds),
-        playerTag: selectedPl ? `#${selectedPl.number} ${selectedPl.name}` : '',
-        text
-      });
+    function getTeamScore() {
+      return state.team.players.reduce((sum, p) => sum + calculatePoints(p.stats), 0);
+    }
 
-      input.value = '';
-      saveState();
-      renderNotes();
-      showToast(`Added note [${formatPeriod(state.period)} ${formatVideoTime(state.videoSeconds)}]`, false);
+    function findPlayer(playerId) {
+      return state.team.players.find(p => p.id === playerId) || null;
+    }
+
+    function formatPeriod(period) {
+      if (period <= 4) return `Q${period}`;
+      return period === 5 ? 'OT' : `OT${period - 4}`;
+    }
+
+    function formatVideoTime(sec) {
+      const safe = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatPlusMinus(val) {
+      const n = val || 0;
+      return n > 0 ? `+${n}` : `${n}`;
     }
 
     function renderSavedTeamSelector() {
       const select = document.getElementById('saved-team-select');
       const delBtn = document.getElementById('delete-saved-team-btn');
-      const options = ['<option value="">-- Unsaved / Custom --</option>'];
-      savedTeams.forEach(t => {
-        const selected = t.id === state.activeSavedTeamId ? 'selected' : '';
-        options.push(`<option value="${t.id}" ${selected}>${escapeHtml(t.name)} (${t.players.length})</option>`);
-      });
-      select.innerHTML = options.join('');
-      if (state.activeSavedTeamId && savedTeams.some(t => t.id === state.activeSavedTeamId)) {
-        delBtn.classList.remove('hidden');
-      } else {
-        delBtn.classList.add('hidden');
+      if (!select) return;
+
+      if (savedTeams.length === 0) {
+        select.innerHTML = `<option value="">-- No Saved Teams --</option>`;
+        if (delBtn) delBtn.classList.add('hidden');
+        return;
       }
-    }
 
-    function saveCurrentTeam() {
-      const teamName = state.team.name.trim() || 'UNNAMED TEAM';
-      const rosterSnapshot = state.team.players.map((pl, idx) => ({
-        number: pl.number,
-        name: pl.name,
-        onCourt: idx < 5 ? pl.onCourt : false
-      }));
+      select.innerHTML = [
+        `<option value="">-- Switch Team (${savedTeams.length}) --</option>`,
+        ...savedTeams.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === state.activeSavedTeamId ? 'selected' : ''}>${escapeHtml(t.name)} (${(t.players || []).length})</option>`)
+      ].join('');
 
-      if (state.activeSavedTeamId) {
-        const existing = savedTeams.find(t => t.id === state.activeSavedTeamId);
-        if (existing) {
-          existing.name = teamName;
-          existing.color = state.team.color;
-          existing.players = rosterSnapshot;
-          persistSavedTeams();
-          renderSavedTeamSelector();
-          showToast(`Updated saved team "${teamName}"`, false);
-          return;
-        }
+      if (delBtn) {
+        delBtn.classList.toggle('hidden', !state.activeSavedTeamId || !savedTeams.some(t => t.id === state.activeSavedTeamId));
       }
-      openSaveTeamAsModal();
-    }
-
-    function openSaveTeamAsModal() {
-      document.getElementById('save-team-name-input').value = state.team.name || '';
-      openModal('save-team-modal');
-    }
-
-    function handleSaveTeamAsSubmit(e) {
-      e.preventDefault();
-      const input = document.getElementById('save-team-name-input');
-      const name = input.value.trim();
-      if (!name) return;
-
-      const newId = 'team_' + Date.now();
-      state.team.name = name.toUpperCase();
-      state.activeSavedTeamId = newId;
-
-      savedTeams.push({
-        id: newId,
-        name: state.team.name,
-        color: state.team.color,
-        players: state.team.players.map(pl => ({
-          number: pl.number,
-          name: pl.name,
-          onCourt: pl.onCourt
-        }))
-      });
-
-      persistSavedTeams();
-      saveState();
-      closeModal('save-team-modal');
-      renderAll();
-      showToast(`Saved team "${state.team.name}"`, false);
     }
 
     function loadSavedTeamById(teamId) {
@@ -1084,272 +1135,220 @@
       const found = savedTeams.find(t => t.id === teamId);
       if (!found) return;
 
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
+      state.activeSavedTeamId = found.id;
+      state.team.name = found.name;
+      state.team.color = found.color || '#f59e0b';
+      state.team.periodFouls = 0;
+      state.team.players = (found.players || []).map((pl, idx) => ({
+        id: 'p_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+        number: pl.number || '-',
+        name: pl.name,
+        onCourt: idx < 5,
+        stats: createEmptyStats()
+      }));
 
-      state = {
-        period: 1,
-        videoSeconds: 0,
-        oppName: 'OPPONENT',
-        oppScore: 0,
-        activeSavedTeamId: found.id,
-        team: {
-          name: found.name,
-          color: found.color || '#f59e0b',
-          periodFouls: 0,
-          players: found.players.map((pl, idx) => ({
-            id: 'p_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-            number: pl.number,
-            name: pl.name,
-            onCourt: typeof pl.onCourt === 'boolean' ? pl.onCourt : idx < 5,
-            stats: createEmptyStats()
-          }))
-        },
-        events: [],
-        shots: [],
-        notes: [],
-        generalNotes: ''
-      };
-
-      const firstActive = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
-      ui.selectedPlayerId = firstActive ? firstActive.id : null;
-      ui.pendingStat = null;
-
+      ui.selectedPlayerId = state.team.players[0]?.id || null;
       saveState();
       renderAll();
-      showToast(`Loaded team "${found.name}"`, false);
+      showToast(`Loaded team: ${found.name}`, false);
+    }
+
+    function saveCurrentTeam() {
+      const name = (state.team.name || '').trim() || 'MY TEAM';
+      const rosterSnapshot = state.team.players.map(p => ({
+        number: p.number || '-',
+        name: p.name
+      }));
+
+      let existing = savedTeams.find(t => t.id === state.activeSavedTeamId)
+        || savedTeams.find(t => t.name.toLowerCase() === name.toLowerCase());
+
+      if (existing) {
+        existing.name = name;
+        existing.color = state.team.color || '#f59e0b';
+        existing.players = rosterSnapshot;
+        state.activeSavedTeamId = existing.id;
+      } else {
+        const newTeam = {
+          id: 'team_' + Date.now(),
+          name,
+          color: state.team.color || '#f59e0b',
+          players: rosterSnapshot
+        };
+        savedTeams.push(newTeam);
+        state.activeSavedTeamId = newTeam.id;
+      }
+
+      persistSavedTeams();
+      saveState();
+      renderSavedTeamSelector();
+      showToast(`Saved roster for "${name}"`, false);
+    }
+
+    function openSaveTeamAsModal() {
+      const input = document.getElementById('save-team-name-input');
+      if (input) input.value = state.team.name || '';
+      openModal('save-team-modal');
+      setTimeout(() => input && input.focus(), 50);
+    }
+
+    function handleSaveTeamAsSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('save-team-name-input');
+      const name = (input?.value || '').trim();
+      if (!name) return;
+
+      state.team.name = name.toUpperCase();
+      const newTeam = {
+        id: 'team_' + Date.now(),
+        name: state.team.name,
+        color: state.team.color || '#f59e0b',
+        players: state.team.players.map(p => ({ number: p.number || '-', name: p.name }))
+      };
+      savedTeams.push(newTeam);
+      state.activeSavedTeamId = newTeam.id;
+
+      persistSavedTeams();
+      saveState();
+      closeModal('save-team-modal');
+      renderAll();
+      showToast(`Saved team as "${state.team.name}"`, false);
     }
 
     function createNewBlankTeam() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
       state = createInitialState();
-      state.team.name = 'NEW TEAM';
       ui.selectedPlayerId = null;
       ui.pendingStat = null;
-      ui.editRosterMode = false;
       saveState();
       renderAll();
-      if (window.innerWidth < 1024) setMobileNav('roster');
-      const form = document.getElementById('add-player-form');
-      form.classList.remove('hidden');
-      document.getElementById('new-player-name').focus();
       showToast('Created blank team — add or import players', false);
     }
 
     function deleteSelectedSavedTeam() {
       if (!state.activeSavedTeamId) return;
-      const idx = savedTeams.findIndex(t => t.id === state.activeSavedTeamId);
-      if (idx === -1) return;
-      const removedName = savedTeams[idx].name;
-      savedTeams.splice(idx, 1);
+      const target = savedTeams.find(t => t.id === state.activeSavedTeamId);
+      savedTeams = savedTeams.filter(t => t.id !== state.activeSavedTeamId);
       state.activeSavedTeamId = '';
       persistSavedTeams();
       saveState();
       renderSavedTeamSelector();
-      showToast(`Deleted saved team "${removedName}"`, false);
+      if (target) showToast(`Deleted saved team "${target.name}"`, false);
     }
 
     function openBulkImportModal() {
-      document.getElementById('import-team-name-input').value =
-        state.team.name === 'MY TEAM' || state.team.name === 'NEW TEAM' ? '' : state.team.name;
-      document.getElementById('import-players-textarea').value = '';
+      const nameInput = document.getElementById('import-team-name-input');
+      const textInput = document.getElementById('import-players-textarea');
+      if (nameInput) nameInput.value = state.team.name !== 'MY TEAM' ? state.team.name : '';
+      if (textInput) textInput.value = '';
       openModal('bulk-import-modal');
-    }
-
-    function parseBulkRosterText(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const parsed = [];
-      const seen = new Set();
-
-      for (const line of lines) {
-        if (/^(player|name|number|no\.?|#|pos|position|starter|bench|coach|team)\b/i.test(line)) {
-          continue;
-        }
-        let num = '';
-        let name = '';
-
-        const matchPrefix = line.match(/^#?\s*(\d{1,3})\s*[-–:|.\t)]?\s+(.+)$/);
-        const matchSuffix = line.match(/^(.+?)\s+#(\d{1,3})$/);
-
-        if (matchPrefix) {
-          num = matchPrefix[1];
-          name = matchPrefix[2].trim();
-        } else if (matchSuffix) {
-          name = matchSuffix[1].trim();
-          num = matchSuffix[2];
-        } else if (!/^\d+$/.test(line)) {
-          name = line;
-          num = String(parsed.length + 1);
-        }
-
-        if (name) {
-          name = name.replace(/\s+(PG|SG|SF|PF|C|G|F|Captain|\(C\))$/i, '').trim();
-          const key = `${num}_${name.toLowerCase()}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            parsed.push({ number: num, name });
-          }
-        }
-      }
-      return parsed;
+      setTimeout(() => nameInput && nameInput.focus(), 50);
     }
 
     function handleBulkImportSubmit(e) {
       e.preventDefault();
-      const teamNameInput = document.getElementById('import-team-name-input').value.trim().toUpperCase();
-      const rawPlayers = document.getElementById('import-players-textarea').value;
-      const parsedPlayers = parseBulkRosterText(rawPlayers);
+      const teamName = (document.getElementById('import-team-name-input').value || '').trim().toUpperCase() || 'MY TEAM';
+      const rawText = document.getElementById('import-players-textarea').value || '';
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      const parsedPlayers = lines.map((line, idx) => {
+        const cleaned = line.replace(/^#/, '').trim();
+        const match = cleaned.match(/^(\d{1,3})[\s,.\-:]+(.+)$/);
+        const number = match ? match[1] : '-';
+        const name = match ? match[2].trim() : cleaned;
+        return {
+          id: 'p_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          number,
+          name,
+          onCourt: idx < 5,
+          stats: createEmptyStats()
+        };
+      });
 
       if (parsedPlayers.length === 0) {
-        showToast('No players detected — enter "# Number Name" per line', false);
+        showToast('Enter at least one player to import.', false);
         return;
       }
 
-      const newTeamId = 'team_' + Date.now();
-      const finalTeamName = teamNameInput || 'MY TEAM';
+      state.team.name = teamName;
+      state.team.players = parsedPlayers;
+      ui.selectedPlayerId = parsedPlayers[0].id;
 
-      state = {
-        period: 1,
-        videoSeconds: 0,
-        oppName: 'OPPONENT',
-        oppScore: 0,
-        activeSavedTeamId: newTeamId,
-        team: {
-          name: finalTeamName,
-          color: state.team.color || '#f59e0b',
-          periodFouls: 0,
-          players: parsedPlayers.map((pl, idx) => ({
-            id: 'p_' + Date.now() + '_' + idx,
-            number: pl.number,
-            name: pl.name,
-            onCourt: idx < 5,
-            stats: createEmptyStats()
-          }))
-        },
-        events: [],
-        shots: [],
-        notes: [],
-        generalNotes: ''
-      };
-
-      savedTeams.push({
-        id: newTeamId,
-        name: finalTeamName,
-        color: state.team.color,
-        players: state.team.players.map(pl => ({
-          number: pl.number,
-          name: pl.name,
-          onCourt: pl.onCourt
-        }))
-      });
-
-      ui.selectedPlayerId = state.team.players[0]?.id || null;
-      persistSavedTeams();
-      saveState();
+      saveCurrentTeam();
       closeModal('bulk-import-modal');
       renderAll();
-      showToast(`Imported ${parsedPlayers.length} players for ${finalTeamName}`, false);
-    }
-
-    function calculatePoints(s) {
-      return (s.ftm * 1) + (s.fg2m * 2) + (s.fg3m * 3);
-    }
-
-    function calculateEFF(s) {
-      const pts = calculatePoints(s);
-      const reb = s.oreb + s.dreb;
-      const fga = s.fg2a + s.fg3a;
-      const fgm = s.fg2m + s.fg3m;
-      const missedFG = fga - fgm;
-      const missedFT = s.fta - s.ftm;
-      return (pts + reb + s.ast + s.stl + s.blk) - (missedFG + missedFT + s.tov);
-    }
-
-    function getTeamScore() {
-      return state.team.players.reduce((sum, p) => sum + calculatePoints(p.stats), 0);
-    }
-
-    function findPlayer(playerId) {
-      return state.team.players.find(p => p.id === playerId) || null;
-    }
-
-    function formatPlusMinus(val) {
-      const n = val || 0;
-      return n > 0 ? `+${n}` : `${n}`;
-    }
-
-    function formatPeriod(p) {
-      if (p <= 4) return `Q${p}`;
-      return `OT${p - 4}`;
-    }
-
-    function formatVideoTime(sec) {
-      const safe = Math.max(0, Math.floor(sec));
-      const m = Math.floor(safe / 60);
-      const s = safe % 60;
-      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      showToast(`Imported ${parsedPlayers.length} players to ${teamName}`, false);
     }
 
     function renderHeader() {
-      document.getElementById('team-name').value = state.team.name;
-      document.getElementById('team-color').value = state.team.color;
-      document.getElementById('team-score').textContent = getTeamScore();
-      document.getElementById('team-fouls').textContent = state.team.periodFouls;
+      const teamNameInput = document.getElementById('team-name');
+      const teamColorInput = document.getElementById('team-color');
+      const oppNameInput = document.getElementById('opp-name');
+      const teamScoreEl = document.getElementById('team-score');
+      const oppScoreEl = document.getElementById('opp-score');
+      const teamFoulsEl = document.getElementById('team-fouls');
+      const bonusEl = document.getElementById('team-bonus');
+      const periodEl = document.getElementById('period-display');
+      const timeInput = document.getElementById('video-time-input');
+      const timerBtn = document.getElementById('video-timer-toggle');
+      const undoBtn = document.getElementById('undo-btn');
+      const histBadge = document.getElementById('history-count-badge');
 
-      const bonusBadge = document.getElementById('team-bonus');
-      if (state.team.periodFouls >= 5) {
-        bonusBadge.classList.remove('hidden');
-      } else {
-        bonusBadge.classList.add('hidden');
+      if (teamNameInput && document.activeElement !== teamNameInput) teamNameInput.value = state.team.name || 'MY TEAM';
+      if (teamColorInput) teamColorInput.value = state.team.color || '#f59e0b';
+      if (oppNameInput && document.activeElement !== oppNameInput) oppNameInput.value = state.oppName || 'OPPONENT';
+
+      const myScore = getTeamScore();
+      if (teamScoreEl) {
+        teamScoreEl.textContent = myScore;
+        teamScoreEl.style.color = state.team.color || '#fbbf24';
+      }
+      if (oppScoreEl) oppScoreEl.textContent = state.oppScore || 0;
+      if (teamFoulsEl) teamFoulsEl.textContent = state.team.periodFouls || 0;
+      if (bonusEl) bonusEl.classList.toggle('hidden', (state.team.periodFouls || 0) < 5);
+      if (periodEl) periodEl.textContent = formatPeriod(state.period);
+      if (timeInput && document.activeElement !== timeInput) timeInput.value = formatVideoTime(state.videoSeconds);
+
+      if (timerBtn) {
+        timerBtn.textContent = timerInterval ? '⏸' : '▶';
+        timerBtn.className = timerInterval
+          ? 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold shrink-0'
+          : 'px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold shrink-0';
       }
 
-      document.getElementById('opp-name').value = state.oppName;
-      document.getElementById('opp-score').textContent = state.oppScore;
+      if (undoBtn) undoBtn.disabled = state.events.length === 0;
 
-      document.getElementById('period-display').textContent = formatPeriod(state.period);
-      document.getElementById('video-time-input').value = formatVideoTime(state.videoSeconds);
-
-      const timerBtn = document.getElementById('video-timer-toggle');
-      if (timerInterval) {
-        timerBtn.textContent = '⏸';
-        timerBtn.className = 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold';
-      } else {
-        timerBtn.textContent = '▶';
-        timerBtn.className = 'px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-bold';
+      if (histBadge) {
+        histBadge.textContent = gameHistory.length;
+        histBadge.classList.toggle('hidden', gameHistory.length === 0);
       }
     }
 
     function updateTeamMeta() {
-      state.team.name = document.getElementById('team-name').value.trim() || 'MY TEAM';
-      state.team.color = document.getElementById('team-color').value;
-      state.oppName = document.getElementById('opp-name').value.trim() || 'OPPONENT';
+      const nameVal = document.getElementById('team-name').value.trim();
+      const colorVal = document.getElementById('team-color').value;
+      const oppVal = document.getElementById('opp-name').value.trim();
+
+      if (nameVal) state.team.name = nameVal.toUpperCase();
+      if (colorVal) state.team.color = colorVal;
+      if (oppVal) state.oppName = oppVal.toUpperCase();
+
       saveState();
       renderAll();
     }
 
     function adjustOppScore(delta) {
-      if (delta === 0) return;
-      const nextScore = Math.max(0, state.oppScore + delta);
-      const actualDelta = nextScore - state.oppScore;
-      if (actualDelta === 0) return;
+      if (delta < 0 && state.oppScore <= 0) return;
+      const actualDelta = delta < 0 ? -Math.min(state.oppScore, Math.abs(delta)) : delta;
+      state.oppScore = Math.max(0, state.oppScore + actualDelta);
 
-      state.oppScore = nextScore;
-      const onCourtIds = state.team.players
-        .filter(pl => pl.onCourt)
-        .map(pl => pl.id);
-
-      state.team.players.forEach(pl => {
-        if (pl.onCourt) {
-          pl.stats.plusMinus = (pl.stats.plusMinus || 0) - actualDelta;
+      const onCourtIds = state.team.players.filter(p => p.onCourt).map(p => p.id);
+      state.team.players.forEach(p => {
+        if (onCourtIds.includes(p.id)) {
+          p.stats.plusMinus = (p.stats.plusMinus || 0) - actualDelta;
         }
       });
 
-      const labelPrefix = actualDelta > 0 ? `+${actualDelta}` : `${actualDelta}`;
+      const sign = actualDelta > 0 ? `+${actualDelta}` : `${actualDelta}`;
       state.events.unshift({
         id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'OPP_SCORE',
@@ -1357,18 +1356,12 @@
         onCourtIds,
         period: state.period,
         videoTime: formatVideoTime(state.videoSeconds),
-        label: `${state.oppName || 'Opponent'} ${labelPrefix} PTS`
+        label: `${state.oppName} ${sign} PTS`
       });
 
       saveState();
-      renderHeader();
-      renderRoster();
-      renderMobileCourtStrip();
-      renderSelectedPlayerHeader();
-      renderBoxScore();
-      renderPlayByPlay();
-      document.getElementById('undo-btn').disabled = state.events.length === 0;
-      showToast(`${state.oppName || 'Opponent'} ${labelPrefix} PTS (Score: ${state.oppScore})`, true);
+      renderAll();
+      showToast(`${state.oppName} ${sign} (${state.oppScore})`, true);
     }
 
     function nextPeriod() {
@@ -1377,6 +1370,30 @@
       saveState();
       renderHeader();
       renderNotes();
+      showToast(`Started ${formatPeriod(state.period)} (Team fouls reset)`, false);
+    }
+
+    function handleQuickPadNoteSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-pad-note-input');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+
+      const selectedPl = ui.selectedPlayerId ? findPlayer(ui.selectedPlayerId) : null;
+      if (!Array.isArray(state.notes)) state.notes = [];
+      state.notes.unshift({
+        id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        period: state.period,
+        periodLabel: formatPeriod(state.period),
+        videoTime: formatVideoTime(state.videoSeconds),
+        playerTag: selectedPl ? `#${selectedPl.number} ${selectedPl.name}` : '',
+        text
+      });
+
+      input.value = '';
+      saveState();
+      renderNotes();
+      showToast('Film note added', false);
     }
 
     function prevPeriod() {
@@ -2023,6 +2040,22 @@
       }
     }
 
+    function setShotFilter(filter) {
+      ui.shotFilter = filter;
+      const playerBtn = document.getElementById('shot-filter-player');
+      const allBtn = document.getElementById('shot-filter-all');
+      if (playerBtn && allBtn) {
+        if (filter === 'player') {
+          playerBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 transition';
+          allBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition';
+        } else {
+          allBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 transition';
+          playerBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-400 hover:text-white transition';
+        }
+      }
+      renderShotMarkers();
+    }
+
     function handleCourtClick(event) {
       if (!ui.selectedPlayerId) {
         showToast('Select a player first before plotting a shot.', false);
@@ -2050,7 +2083,20 @@
     function renderShotMarkers() {
       const layer = document.getElementById('shot-markers-layer');
       if (!layer) return;
-      layer.innerHTML = state.shots.map(sh => {
+
+      const playerBtn = document.getElementById('shot-filter-player');
+      if (playerBtn) {
+        const activePl = ui.selectedPlayerId ? findPlayer(ui.selectedPlayerId) : null;
+        playerBtn.textContent = activePl
+          ? `${activePl.number !== '-' ? '#' + activePl.number + ' ' : ''}${activePl.name.split(' ')[0]}`
+          : 'Player Shots';
+      }
+
+      const visibleShots = ui.shotFilter === 'all'
+        ? state.shots
+        : state.shots.filter(sh => sh.playerId === ui.selectedPlayerId);
+
+      layer.innerHTML = visibleShots.map(sh => {
         if (sh.made) {
           return `<circle cx="${sh.x}" cy="${sh.y}" r="7" fill="#10b981" stroke="#064e3b" stroke-width="2" />`;
         } else {
@@ -2743,21 +2789,154 @@
     }
 
     function downloadJSONSession() {
-      const payload = {
+      const payload = buildFullBackupPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `stat_mad_full_backup_${stamp}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full backup downloaded (.json)!', false);
+    }
+
+    function buildFullBackupPayload() {
+      return {
         app: 'Stat Mad',
+        version: 3,
         exportedAt: new Date().toISOString(),
         currentSession: state,
         savedTeams: savedTeams,
         gameHistory: gameHistory
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${state.team.name.replace(/\s+/g, '_')}_stat_mad_session.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('JSON session & saved teams exported!', false);
+    }
+
+    function openBackupModal() {
+      document.getElementById('backup-teams-count').textContent = savedTeams.length;
+      document.getElementById('backup-games-count').textContent = gameHistory.length;
+      document.getElementById('backup-events-count').textContent = state.events.length;
+      document.getElementById('backup-paste-textarea').value = '';
+      openModal('backup-modal');
+    }
+
+    function copyFullBackupToClipboard() {
+      const jsonStr = JSON.stringify(buildFullBackupPayload());
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr).then(() => {
+          showToast('Full backup copied to clipboard!', false);
+        }).catch(() => {
+          fallbackCopyText(jsonStr);
+        });
+      } else {
+        fallbackCopyText(jsonStr);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.getElementById('backup-paste-textarea');
+      ta.value = text;
+      ta.select();
+      ta.setSelectionRange(0, 999999);
+      document.execCommand('copy');
+      showToast('Full backup copied to clipboard!', false);
+    }
+
+    function applyFullBackupObject(parsed, mergeExisting = true) {
+      const importedState = parsed && parsed.currentSession ? parsed.currentSession : parsed;
+      const hasValidSession = importedState && importedState.team && Array.isArray(importedState.team.players);
+      const hasTeams = Array.isArray(parsed?.savedTeams);
+      const hasHistory = Array.isArray(parsed?.gameHistory);
+
+      if (!hasValidSession && !hasTeams && !hasHistory) {
+        showToast('Invalid backup format.', false);
+        return false;
+      }
+
+      if (hasTeams) {
+        const cleanTeams = parsed.savedTeams.filter(t => t && !String(t.id || '').startsWith('preset_'));
+        if (mergeExisting) {
+          cleanTeams.forEach(incoming => {
+            const existingIdx = savedTeams.findIndex(t => t.id === incoming.id || t.name.toLowerCase() === String(incoming.name || '').toLowerCase());
+            if (existingIdx !== -1) {
+              savedTeams[existingIdx] = incoming;
+            } else {
+              savedTeams.push(incoming);
+            }
+          });
+        } else {
+          savedTeams = cleanTeams;
+        }
+        persistSavedTeams();
+      }
+
+      if (hasHistory) {
+        if (mergeExisting) {
+          parsed.gameHistory.forEach(incomingGame => {
+            if (incomingGame && !gameHistory.some(g => g.id === incomingGame.id)) {
+              gameHistory.push(incomingGame);
+            }
+          });
+          gameHistory.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+        } else {
+          gameHistory = parsed.gameHistory;
+        }
+        persistGameHistory();
+      }
+
+      if (hasValidSession) {
+        if (!Array.isArray(importedState.notes)) importedState.notes = [];
+        if (typeof importedState.generalNotes !== 'string') importedState.generalNotes = '';
+        importedState.team.players.forEach(pl => {
+          if (typeof pl.stats?.plusMinus !== 'number') {
+            pl.stats.plusMinus = 0;
+          }
+        });
+        state = importedState;
+        ui.selectedPlayerId = state.team.players.find(p => p.onCourt)?.id || state.team.players[0]?.id || null;
+        saveState();
+      }
+
+      renderAll();
+      return true;
+    }
+
+    function handleBackupFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const merge = document.getElementById('backup-merge-chk')?.checked ?? true;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (applyFullBackupObject(parsed, merge)) {
+            closeModal('backup-modal');
+            showToast('Full backup restored successfully!', false);
+          }
+        } catch (err) {
+          showToast('Error reading backup JSON file.', false);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function restoreFromPastedBackup() {
+      const raw = document.getElementById('backup-paste-textarea').value.trim();
+      if (!raw) {
+        showToast('Paste backup JSON text first.', false);
+        return;
+      }
+      const merge = document.getElementById('backup-merge-chk')?.checked ?? true;
+      try {
+        const parsed = JSON.parse(raw);
+        if (applyFullBackupObject(parsed, merge)) {
+          closeModal('backup-modal');
+          showToast('Full backup restored from text!', false);
+        }
+      } catch (err) {
+        showToast('Invalid JSON text — check paste and try again.', false);
+      }
     }
 
     function handleJSONImport(event) {
@@ -2767,31 +2946,9 @@
       reader.onload = function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          const importedState = parsed.currentSession ? parsed.currentSession : parsed;
-          if (importedState && importedState.team && Array.isArray(importedState.team.players)) {
-            if (!Array.isArray(importedState.notes)) importedState.notes = [];
-            if (typeof importedState.generalNotes !== 'string') importedState.generalNotes = '';
-            importedState.team.players.forEach(pl => {
-              if (typeof pl.stats?.plusMinus !== 'number') {
-                pl.stats.plusMinus = 0;
-              }
-            });
-            state = importedState;
-            if (Array.isArray(parsed.savedTeams)) {
-              savedTeams = parsed.savedTeams.filter(t => t && !String(t.id || '').startsWith('preset_'));
-              persistSavedTeams();
-            }
-            if (Array.isArray(parsed.gameHistory)) {
-              gameHistory = parsed.gameHistory;
-              persistGameHistory();
-            }
-            ui.selectedPlayerId = state.team.players[0]?.id || null;
-            saveState();
-            renderAll();
+          if (applyFullBackupObject(parsed, true)) {
             closeModal('export-modal');
-            showToast('Session imported successfully!', false);
-          } else {
-            showToast('Invalid JSON session file.', false);
+            showToast('Session & backup imported successfully!', false);
           }
         } catch (err) {
           showToast('Error reading JSON file.', false);
