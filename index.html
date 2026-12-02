@@ -2066,11 +2066,12 @@
       const x = Math.round(((event.clientX - rect.left) / rect.width) * 500);
       const y = Math.round(((event.clientY - rect.top) / rect.height) * 470);
 
+      // Match exact SVG 3-point line path: M 40 10 L 40 150 A 210 210 0 0 0 460 150 L 460 10
       const dx = x - 250;
-      const dy = y - 52;
-      const distFromHoop = Math.sqrt(dx * dx + dy * dy);
+      const dy = y - 150;
+      const distFromArcCenter = Math.sqrt(dx * dx + dy * dy);
       const isCornerThree = (x < 40 || x > 460) && y <= 150;
-      const isArcThree = distFromHoop > 210 && y > 150;
+      const isArcThree = distFromArcCenter > 210 && y > 150;
       const isThree = isCornerThree || isArcThree;
 
       const statCode = isThree
