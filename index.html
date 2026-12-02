@@ -87,10 +87,6 @@
                   class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none max-w-[130px] sm:max-w-[190px] truncate">
             <option value="">-- No Saved Teams --</option>
           </select>
-          <button type="button" id="delete-saved-team-btn" onclick="deleteSelectedSavedTeam()" title="Delete Selected Saved Team"
-                  class="hidden px-1.5 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-[10px] font-bold">
-            Del
-          </button>
         </div>
       </div>
 
@@ -222,6 +218,10 @@
             <button type="button" onclick="createNewBlankTeam()" title="Create New Blank Team"
                     class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition">
               + Team
+            </button>
+            <button type="button" id="delete-saved-team-btn" onclick="deleteSelectedSavedTeam()" title="Delete Selected Saved Team"
+                    class="hidden px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-[11px] font-bold transition">
+              Del Team
             </button>
             <button type="button" onclick="openBulkImportModal()"
                     class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition">
