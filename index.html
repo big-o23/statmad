@@ -84,21 +84,9 @@
         <!-- Saved Teams Selector -->
         <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-lg px-1.5 py-0.5 ml-1">
           <select id="saved-team-select" onchange="loadSavedTeamById(this.value)" title="Switch Saved Team"
-                  class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none max-w-[115px] sm:max-w-[170px] truncate">
+                  class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-200 focus:outline-none max-w-[130px] sm:max-w-[190px] truncate">
             <option value="">-- No Saved Teams --</option>
           </select>
-          <button type="button" onclick="saveCurrentTeam()" title="Update Saved Team Roster"
-                  class="px-1.5 py-0.5 rounded bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
-            Save
-          </button>
-          <button type="button" onclick="openSaveTeamAsModal()" title="Save As New Team"
-                  class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[10px] font-bold">
-            Save As
-          </button>
-          <button type="button" onclick="createNewBlankTeam()" title="Create New Blank Team"
-                  class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-bold">
-            +Team
-          </button>
           <button type="button" id="delete-saved-team-btn" onclick="deleteSelectedSavedTeam()" title="Delete Selected Saved Team"
                   class="hidden px-1.5 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-[10px] font-bold">
             Del
@@ -222,7 +210,19 @@
             <h2 class="font-bold text-sm uppercase tracking-wider text-slate-300">Team Roster</h2>
             <p class="text-[11px] text-slate-400">Tap player to select • <span class="text-emerald-400 font-semibold">IN</span> tracks +/-</p>
           </div>
-          <div class="flex items-center gap-1">
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" onclick="saveCurrentTeam()" title="Update Saved Team Roster"
+                    class="px-2 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">
+              Save
+            </button>
+            <button type="button" onclick="openSaveTeamAsModal()" title="Save As New Team"
+                    class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition">
+              Save As
+            </button>
+            <button type="button" onclick="createNewBlankTeam()" title="Create New Blank Team"
+                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition">
+              + Team
+            </button>
             <button type="button" onclick="openBulkImportModal()"
                     class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition">
               Import
