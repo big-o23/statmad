@@ -64,6 +64,13 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    @media (max-width: 1023px) {
+      body.quick-note-active {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans h-[100dvh] lg:h-auto lg:min-h-screen flex flex-col overflow-hidden lg:overflow-visible">
@@ -989,7 +996,8 @@
       mobileNav: 'live',
       mobileBoxView: 'cards',
       expandedBoxPlayerId: null,
-      editRosterMode: false
+      editRosterMode: false,
+      quickNoteExpanded: false
     };
 
     function toggleMobileGameMenu(event) {
@@ -1022,6 +1030,8 @@
     });
 
     function expandQuickNoteBar() {
+      ui.quickNoteExpanded = true;
+      document.body.classList.add('quick-note-active');
       const btn = document.getElementById('quick-note-expand-btn');
       const form = document.getElementById('quick-pad-note-form');
       const input = document.getElementById('quick-pad-note-input');
@@ -1030,10 +1040,17 @@
         form.classList.remove('hidden');
         form.classList.add('flex');
       }
-      if (input) input.focus();
+      if (input) {
+        setTimeout(() => {
+          input.focus();
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 30);
+      }
     }
 
     function collapseQuickNoteBar() {
+      ui.quickNoteExpanded = false;
+      document.body.classList.remove('quick-note-active');
       if (window.innerWidth >= 1024) return;
       const btn = document.getElementById('quick-note-expand-btn');
       const form = document.getElementById('quick-pad-note-form');
@@ -3489,16 +3506,24 @@
     }
 
     window.addEventListener('resize', () => {
-      setMobileNav(ui.mobileNav);
-      setBottomTab(ui.bottomTab);
       if (window.innerWidth >= 1024) {
+        setMobileNav(ui.mobileNav);
+        setBottomTab(ui.bottomTab);
         const form = document.getElementById('quick-pad-note-form');
         if (form) {
           form.classList.remove('hidden');
           form.classList.add('flex');
         }
       } else {
-        collapseQuickNoteBar();
+        const activeTag = document.activeElement?.tagName;
+        const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+        if (!isTyping) {
+          setMobileNav(ui.mobileNav);
+          setBottomTab(ui.bottomTab);
+          if (!ui.quickNoteExpanded) {
+            collapseQuickNoteBar();
+          }
+        }
       }
     });
 
