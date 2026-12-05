@@ -1,0 +1,3830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Stat Mad — Single-Team Video Review & Stat Tracker</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-alt: #162033;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #f97316;
+    --accent-hover: #ea580c;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.14);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59, 130, 246, 0.16);
+    --yellow: #eab308;
+    --purple: #a855f7;
+    --radius: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    min-height: 100vh;
+    padding-bottom: 48px;
+    touch-action: manipulation;
+  }
+
+  /* Top Control Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-badge {
+    background: var(--accent);
+    color: #fff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 800;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobile-menu-wrap {
+    display: none;
+    position: relative;
+  }
+
+  .btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.14s ease;
+    user-select: none;
+  }
+
+  .btn:hover { background: #273549; border-color: #475569; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+  .btn-danger:hover { background: var(--red-bg); }
+  .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-info { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn-info:hover { background: #1d4ed8; }
+  .btn-season { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+  .btn-season:hover { background: #6d28d9; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  .container {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Compact Scoreboard Banner */
+  .scoreboard {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .team-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .team-box.opp {
+    flex-direction: row-reverse;
+  }
+
+  .team-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .team-box.opp .team-meta {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .team-role-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .team-box.opp .team-role-tag {
+    color: var(--muted);
+  }
+
+  .team-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .team-name-input {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 1.15rem;
+    font-weight: 800;
+    padding: 3px 6px;
+    border-radius: 6px;
+    width: 195px;
+  }
+
+  .team-box.opp .team-name-input {
+    text-align: right;
+  }
+
+  .team-name-input:hover,
+  .team-name-input:focus {
+    background: var(--bg);
+    border-color: var(--border);
+    outline: none;
+  }
+
+  .team-score {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    min-width: 64px;
+    text-align: center;
+  }
+
+  .team-score.our-score {
+    color: #fff;
+  }
+
+  .team-score.opp-score {
+    color: #cbd5e1;
+  }
+
+  .opp-quick-btns {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+  }
+
+  .opp-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 0.8rem;
+    cursor: pointer;
+    min-height: 32px;
+  }
+
+  .opp-btn:hover {
+    border-color: var(--accent);
+    background: #273549;
+  }
+
+  .opp-btn.minus {
+    color: #fca5a5;
+  }
+
+  .center-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  .period-pills {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .period-pill {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    min-height: 32px;
+  }
+
+  .period-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .game-date-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    min-height: 30px;
+  }
+
+  /* Quick Action Console */
+  .action-console {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .console-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .active-player-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.92rem;
+    flex-wrap: wrap;
+  }
+
+  .active-chip {
+    background: var(--blue-bg);
+    border: 1px solid rgba(59, 130, 246, 0.5);
+    color: #93c5fd;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  /* On-Court 5 Quick Selector Strip */
+  .oncourt-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    border-radius: 8px;
+  }
+
+  .oncourt-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--green);
+    margin-right: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .oncourt-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+  }
+
+  .court-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.12s ease;
+    min-height: 36px;
+  }
+
+  .court-chip:hover {
+    border-color: var(--blue);
+  }
+
+  .court-chip.selected {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+  }
+
+  .court-chip .num {
+    opacity: 0.8;
+    font-weight: 800;
+  }
+
+  /* Stat Buttons Grid */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 8px;
+  }
+
+  .stat-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 11px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: all 0.12s ease;
+    user-select: none;
+    min-height: 54px;
+  }
+
+  .stat-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #64748b;
+    background: #243247;
+  }
+
+  .stat-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .stat-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .stat-btn .key-hint {
+    font-size: 0.65rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .stat-btn .label {
+    font-size: 0.88rem;
+    font-weight: 800;
+  }
+
+  .stat-btn.make { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08); }
+  .stat-btn.make .label { color: #4ade80; }
+  .stat-btn.miss { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
+  .stat-btn.miss .label { color: #f87171; }
+  .stat-btn.reb { border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.08); }
+  .stat-btn.reb .label { color: #60a5fa; }
+  .stat-btn.play { border-color: rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.08); }
+  .stat-btn.play .label { color: #c084fc; }
+  .stat-btn.neg { border-color: rgba(234, 179, 8, 0.45); background: rgba(234, 179, 8, 0.08); }
+  .stat-btn.neg .label { color: #facc15; }
+
+  /* Two-Column Main Workspace */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.35);
+  }
+
+  .card-title {
+    font-size: 0.94rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Box Score Table */
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.81rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: 8px 6px;
+    text-align: center;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+    white-space: nowrap;
+  }
+
+  th {
+    background: var(--panel-alt);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.71rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    position: sticky;
+    top: 0;
+  }
+
+  th.player-col, td.player-col {
+    text-align: left;
+    padding-left: 10px;
+  }
+
+  tr.player-row {
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+
+  tr.player-row:hover {
+    background: rgba(59, 130, 246, 0.08);
+  }
+
+  tr.player-row.selected {
+    background: rgba(59, 130, 246, 0.18);
+    outline: 1px solid rgba(59, 130, 246, 0.5);
+  }
+
+  tr.player-row.oncourt-row td:first-child {
+    border-left: 3px solid var(--green);
+  }
+
+  .court-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 5px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.03em;
+  }
+
+  .court-toggle.in {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: #4ade80;
+  }
+
+  .jersey-badge {
+    display: inline-block;
+    min-width: 24px;
+    text-align: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-weight: 800;
+    font-size: 0.74rem;
+    margin-right: 5px;
+    color: #cbd5e1;
+  }
+
+  .pts-cell {
+    font-weight: 800;
+    color: #fff;
+    font-size: 0.87rem;
+  }
+
+  .pm-pos { color: #4ade80; font-weight: 700; }
+  .pm-neg { color: #f87171; font-weight: 700; }
+  .pm-zero { color: var(--muted); }
+
+  tr.totals-row {
+    background: var(--panel-alt);
+    font-weight: 800;
+    border-top: 2px solid var(--border);
+  }
+
+  .add-player-bar {
+    padding: 10px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--panel-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  .input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    min-height: 36px;
+  }
+
+  .input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Right Column: Shot Chart + Film Log */
+  .side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .court-wrap {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .court-svg {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    background: #172033;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
+
+  .shot-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .zone-splits {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    font-size: 0.74rem;
+  }
+
+  .zone-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    text-align: center;
+  }
+
+  .zone-box .z-title { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+  .zone-box .z-val { font-weight: 800; font-size: 0.85rem; margin-top: 2px; }
+
+  /* Play-by-Play Feed */
+  .pbp-list {
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pbp-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    background: var(--bg);
+    border: 1px solid rgba(51, 65, 85, 0.7);
+    border-radius: 7px;
+    font-size: 0.8rem;
+  }
+
+  .pbp-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pbp-q {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--muted);
+  }
+
+  .pbp-tag {
+    font-weight: 800;
+    font-size: 0.74rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  .pbp-tag.make { background: var(--green-bg); color: #4ade80; }
+  .pbp-tag.miss { background: var(--red-bg); color: #f87171; }
+  .pbp-tag.neutral { background: var(--blue-bg); color: #93c5fd; }
+  .pbp-tag.opp { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+  .pbp-tag.note { background: rgba(234, 179, 8, 0.16); color: #facc15; }
+
+  .pbp-del {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    min-height: 30px;
+  }
+
+  .pbp-del:hover { color: #f87171; background: var(--red-bg); }
+
+  /* Quick Film Note Bar */
+  .note-bar {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel-alt);
+    display: flex;
+    gap: 6px;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #1e293b;
+    border: 1px solid var(--accent);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    z-index: 100;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 80;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal.modal-lg {
+    max-width: 720px;
+  }
+
+  .modal.modal-xl {
+    max-width: 1060px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .saved-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Confirm Dialog Box */
+  .confirm-box {
+    max-width: 420px;
+  }
+
+  .confirm-msg {
+    font-size: 0.9rem;
+    color: #e2e8f0;
+    line-height: 1.5;
+  }
+
+  .confirm-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: #cbd5e1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  /* Season Stats Modal Elements */
+  .season-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+
+  .season-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+  }
+
+  .seg-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .seg-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .season-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px;
+  }
+
+  .kpi-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+
+  .kpi-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .kpi-val {
+    font-size: 1.25rem;
+    font-weight: 900;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .season-body-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  th.sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  th.sortable:hover {
+    color: var(--text);
+    background: #1e293b;
+  }
+
+  th.sort-active {
+    color: var(--accent);
+  }
+
+  /* Responsive & Mobile Ergonomics */
+  @media (max-width: 1060px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+    .season-body-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 780px) {
+    .topbar {
+      padding: 8px 12px;
+      flex-wrap: nowrap;
+    }
+
+    .brand {
+      font-size: 1rem;
+      gap: 6px;
+    }
+
+    .brand-badge {
+      display: none;
+    }
+
+    /* Hide desktop secondary buttons on mobile and show compact action bar */
+    .controls .desktop-only {
+      display: none !important;
+    }
+
+    .mobile-menu-wrap {
+      display: inline-block;
+    }
+
+    .mobile-dropdown {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      min-width: 215px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      z-index: 90;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mobile-dropdown.open {
+      display: flex;
+    }
+
+    .mobile-dropdown .btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      border: none;
+      background: transparent;
+    }
+
+    .mobile-dropdown .btn:hover {
+      background: var(--bg);
+    }
+
+    .mobile-dropdown hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 3px 0;
+    }
+
+    .container {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    /* Mobile Scoreboard Layout */
+    .scoreboard {
+      grid-template-columns: 1fr 1fr;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .team-box {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      background: var(--panel-alt);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .team-box.opp {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .team-name-input {
+      width: 100%;
+      font-size: 0.96rem;
+      padding: 2px 4px;
+    }
+
+    .team-score {
+      font-size: 2rem;
+      min-width: auto;
+    }
+
+    .center-meta {
+      grid-column: 1 / -1;
+      border-left: none;
+      border-right: none;
+      border-top: 1px solid var(--border);
+      padding: 8px 0 0 0;
+      flex-direction: row;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* Larger Touch Targets for Stat Console */
+    .action-console {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .oncourt-strip {
+      padding: 8px;
+      gap: 6px;
+    }
+
+    .court-chip {
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      min-height: 42px;
+    }
+
+    .stat-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .stat-btn {
+      min-height: 58px;
+      padding: 10px 6px;
+    }
+
+    .stat-btn .label {
+      font-size: 0.92rem;
+    }
+
+    .stat-btn .key-hint {
+      display: none;
+    }
+
+    /* Larger Touch Targets in Box Score */
+    th, td {
+      padding: 9px 6px;
+    }
+
+    .court-toggle {
+      min-width: 50px;
+      height: 32px;
+      font-size: 0.72rem;
+    }
+
+    .pbp-del {
+      padding: 6px 10px;
+      min-height: 34px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Navigation & Actions -->
+  <header class="topbar">
+    <div class="brand">
+      <span>🏀 Stat Mad</span>
+      <span class="brand-badge">Single-Team Film Review</span>
+    </div>
+    <div class="controls">
+      <!-- Always-visible primary mobile/desktop actions -->
+      <button class="btn btn-sm" id="btnUndo" title="Undo last action (Ctrl+Z)">↩ Undo</button>
+      <button class="btn btn-sm btn-season" id="btnSeason" title="View aggregated season stats & combined shot chart">🏆 Season</button>
+      <button class="btn btn-sm btn-success" id="btnDownloadAllJpeg" title="Download Box Score + Shot Chart as a single JPEG image">🖼️ JPEG</button>
+
+      <!-- Desktop-only buttons -->
+      <button class="btn btn-sm desktop-only" id="btnTeams">👥 Saved Teams</button>
+      <button class="btn btn-sm desktop-only" id="btnHistory">🗂️ History</button>
+      <button class="btn btn-sm btn-info desktop-only" id="btnExportCsv">📄 CSV</button>
+      <button class="btn btn-sm desktop-only" id="btnBackupJson" title="Download JSON backup">💾 Backup</button>
+      <button class="btn btn-sm desktop-only" id="btnRestoreJson" title="Restore from JSON backup">📂 Restore</button>
+      <button class="btn btn-sm btn-danger desktop-only" id="btnResetGame">New Game</button>
+
+      <!-- Mobile More Menu -->
+      <div class="mobile-menu-wrap">
+        <button class="btn btn-sm" id="btnMobileMenu" aria-label="More options">•••</button>
+        <div class="mobile-dropdown" id="mobileDropdown">
+          <button class="btn" id="mBtnTeams">👥 Saved Teams</button>
+          <button class="btn" id="mBtnHistory">🗂️ Game History</button>
+          <hr />
+          <button class="btn" id="mBtnExportCsv">📄 Export CSV Box Score</button>
+          <button class="btn" id="mBtnBackupJson">💾 Backup Data (JSON)</button>
+          <button class="btn" id="mBtnRestoreJson">📂 Restore Data (JSON)</button>
+          <hr />
+          <button class="btn btn-danger" id="mBtnResetGame">🔄 Start New Game</button>
+        </div>
+      </div>
+      <input type="file" id="restoreFileInput" accept=".json" style="display:none;" />
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Scoreboard -->
+    <section class="scoreboard">
+      <!-- Our Tracked Team -->
+      <div class="team-box">
+        <div class="team-meta">
+          <span class="team-role-tag">Tracked Team (Us)</span>
+          <div class="team-name-row">
+            <input type="text" id="ourTeamName" class="team-name-input" value="My Team" aria-label="Our team name" />
+            <button class="btn btn-sm" id="btnQuickSaveTeam" title="Save current roster to Saved Teams">Save Roster</button>
+          </div>
+          <span style="font-size:0.74rem; color:var(--muted);" id="ourSummaryLine">FG: 0/0 (0%) • 3PT: 0/0 • FT: 0/0</span>
+        </div>
+        <div class="team-score our-score" id="ourScore">0</div>
+      </div>
+
+      <!-- Period & Date -->
+      <div class="center-meta">
+        <div class="period-pills" id="periodPills">
+          <button class="period-pill active" data-q="Q1">Q1</button>
+          <button class="period-pill" data-q="Q2">Q2</button>
+          <button class="period-pill" data-q="Q3">Q3</button>
+          <button class="period-pill" data-q="Q4">Q4</button>
+          <button class="period-pill" data-q="OT">OT</button>
+        </div>
+        <input type="date" id="gameDate" class="game-date-input" aria-label="Game date" />
+      </div>
+
+      <!-- Opponent (Score Only) -->
+      <div class="team-box opp">
+        <div class="team-meta">
+          <span class="team-role-tag">Opponent (Score Only)</span>
+          <input type="text" id="oppTeamName" class="team-name-input" value="Opponent" aria-label="Opponent team name" />
+          <div class="opp-quick-btns">
+            <button class="opp-btn" data-opp-pts="1">+1 FT</button>
+            <button class="opp-btn" data-opp-pts="2">+2 FG</button>
+            <button class="opp-btn" data-opp-pts="3">+3 FG</button>
+            <button class="opp-btn minus" data-opp-pts="-1" title="Subtract 1 opponent point">-1</button>
+          </div>
+        </div>
+        <div class="team-score opp-score" id="oppScore">0</div>
+      </div>
+    </section>
+
+    <!-- Rapid Stat Console -->
+    <section class="action-console">
+      <div class="console-header">
+        <div class="active-player-banner">
+          <span style="color:var(--muted); font-weight:600;">Active Player:</span>
+          <span class="active-chip" id="activePlayerLabel">Select a player below</span>
+        </div>
+        <div style="font-size:0.76rem; color:var(--muted);">
+          Tip: Tap an <strong>On-Court</strong> chip or table row, then tap a stat or click the court for a shot.
+        </div>
+      </div>
+
+      <!-- On-Court 5 Quick Selector Strip -->
+      <div class="oncourt-strip" id="onCourtStrip">
+        <span class="oncourt-label">On Court (5)</span>
+        <span style="font-size:0.78rem; color:var(--muted);">Toggle "IN" in the roster table to set your 5 on court for instant 1-tap switching &amp; +/-.</span>
+      </div>
+
+      <!-- 1-Tap Stat Buttons (Ordered ascending: +1, +2, +3) -->
+      <div class="stat-grid" id="statButtonsGrid">
+        <button class="stat-btn make" data-stat="FTM"><span class="label">+1 FT Make</span><span class="key-hint">Key: 1</span></button>
+        <button class="stat-btn miss" data-stat="FTA_MISS"><span class="label">FT Miss</span><span class="key-hint">Key: Q</span></button>
+        <button class="stat-btn make" data-stat="2PM"><span class="label">+2 Make</span><span class="key-hint">Key: 2</span></button>
+        <button class="stat-btn miss" data-stat="2PA_MISS"><span class="label">2PT Miss</span><span class="key-hint">Key: W</span></button>
+        <button class="stat-btn make" data-stat="3PM"><span class="label">+3 Make</span><span class="key-hint">Key: 3</span></button>
+        <button class="stat-btn miss" data-stat="3PA_MISS"><span class="label">3PT Miss</span><span class="key-hint">Key: E</span></button>
+        <button class="stat-btn reb" data-stat="OREB"><span class="label">Off Reb</span><span class="key-hint">Key: O</span></button>
+        <button class="stat-btn reb" data-stat="DREB"><span class="label">Def Reb</span><span class="key-hint">Key: D</span></button>
+        <button class="stat-btn play" data-stat="AST"><span class="label">Assist</span><span class="key-hint">Key: A</span></button>
+        <button class="stat-btn play" data-stat="STL"><span class="label">Steal</span><span class="key-hint">Key: S</span></button>
+        <button class="stat-btn play" data-stat="BLK"><span class="label">Block</span><span class="key-hint">Key: B</span></button>
+        <button class="stat-btn neg" data-stat="TO"><span class="label">Turnover</span><span class="key-hint">Key: T</span></button>
+        <button class="stat-btn neg" data-stat="PF"><span class="label">Foul</span><span class="key-hint">Key: F</span></button>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Box Score + Shot Chart & Feed -->
+    <div class="main-grid">
+      <!-- Single Team Box Score -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span id="boxScoreTitle">My Team — Box Score</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.74rem; color:var(--muted);" id="onCourtCounter">On Court: 0/5</span>
+            <button class="btn btn-sm" id="btnDownloadBoxJpeg" title="Download Box Score table as a JPEG image">📷 Box JPEG</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:52px;">Court</th>
+                <th class="player-col">Player</th>
+                <th>PTS</th>
+                <th>FG</th>
+                <th>FG%</th>
+                <th>3PT</th>
+                <th>3P%</th>
+                <th>FT</th>
+                <th>FT%</th>
+                <th>OREB</th>
+                <th>DREB</th>
+                <th>REB</th>
+                <th>AST</th>
+                <th>STL</th>
+                <th>BLK</th>
+                <th>TO</th>
+                <th>PF</th>
+                <th>+/-</th>
+                <th>EFF</th>
+                <th style="width:36px;"></th>
+              </tr>
+            </thead>
+            <tbody id="rosterBody"></tbody>
+            <tfoot id="rosterFoot"></tfoot>
+          </table>
+        </div>
+
+        <!-- Add Player to Roster -->
+        <form class="add-player-bar" id="addPlayerForm">
+          <input type="text" id="newPlayerNum" class="input" placeholder="#" style="width:58px;" maxlength="3" />
+          <input type="text" id="newPlayerName" class="input" placeholder="Add player name..." style="flex:1; min-width:150px;" required />
+          <button type="submit" class="btn btn-primary btn-sm">+ Add Player</button>
+        </form>
+      </section>
+
+      <!-- Right Column: Shot Chart + Film Log -->
+      <div class="side-stack">
+        <!-- Interactive Shot Chart -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">🎯 Shot Chart</div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <select id="shotFilterSelect" class="input" style="padding:4px 8px; font-size:0.76rem; min-height:30px;">
+                <option value="TEAM">All Players (Team)</option>
+                <option value="ACTIVE">Active Player Only</option>
+              </select>
+              <button class="btn btn-sm" id="btnDownloadCourtJpeg" title="Download Shot Chart as a JPEG image">📷 Chart JPEG</button>
+            </div>
+          </div>
+
+          <div class="court-wrap">
+            <!-- FIBA/NBA Half-Court SVG (500 x 470 coordinate space: 10px = 1ft) -->
+            <svg id="courtSvg" class="court-svg" viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="500" height="470" fill="#172033" />
+              <!-- Outer Court Boundary -->
+              <rect x="10" y="10" width="480" height="450" fill="none" stroke="#475569" stroke-width="2.5" />
+              <!-- Paint / Key -->
+              <rect x="170" y="10" width="160" height="190" fill="rgba(59, 130, 246, 0.08)" stroke="#475569" stroke-width="2" />
+              <!-- Free Throw Circle -->
+              <circle cx="250" cy="200" r="60" fill="none" stroke="#475569" stroke-width="2" />
+              <!-- Restricted Area Arc -->
+              <path d="M 210 52 A 40 40 0 0 0 290 52" fill="none" stroke="#64748b" stroke-width="1.8" />
+              <!-- Backboard & Rim -->
+              <line x1="220" y1="40" x2="280" y2="40" stroke="#94a3b8" stroke-width="3" />
+              <circle cx="250" cy="52" r="8" fill="none" stroke="#f97316" stroke-width="2.5" />
+              <!-- 3-Point Line -->
+              <path d="M 30 10 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 10" fill="none" stroke="#64748b" stroke-width="2.2" />
+              <!-- Half Court Circle -->
+              <path d="M 190 460 A 60 60 0 0 1 310 460" fill="none" stroke="#475569" stroke-width="2" />
+              <!-- Shot Markers Layer -->
+              <g id="shotMarkersLayer"></g>
+            </svg>
+
+            <div class="shot-legend">
+              <span class="legend-item"><span style="color:#4ade80; font-weight:900;">●</span> Make (Left-Click / Tap)</span>
+              <span class="legend-item"><span style="color:#f87171; font-weight:900;">✕</span> Miss (Right-Click or Shift+Tap)</span>
+            </div>
+
+            <div class="zone-splits" id="zoneSplits">
+              <div class="zone-box"><div class="z-title">Paint</div><div class="z-val" id="zonePaint">0/0 (0%)</div></div>
+              <div class="zone-box"><div class="z-title">Mid-Range</div><div class="z-val" id="zoneMid">0/0 (0%)</div></div>
+              <div class="zone-box"><div class="z-title">3-Point</div><div class="z-val" id="zoneThree">0/0 (0%)</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Play-by-Play & Film Notes -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">🎞️ Film Log &amp; Play-by-Play</div>
+            <span style="font-size:0.74rem; color:var(--muted);" id="eventCountLabel">0 events</span>
+          </div>
+
+          <div class="pbp-list" id="pbpList">
+            <div style="text-align:center; color:var(--muted); font-size:0.8rem; padding:18px;">
+              No plays logged yet. Select a player and tap a stat or court spot.
+            </div>
+          </div>
+
+          <!-- Quick Film Note Input -->
+          <form class="note-bar" id="filmNoteForm">
+            <input type="text" id="filmNoteInput" class="input" placeholder="Add film timestamp or coaching note (e.g. 4:12 - great weakside cut)..." style="flex:1; font-size:0.78rem;" />
+            <button type="submit" class="btn btn-sm">Add Note</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Shot Make/Miss Picker Modal (for touch devices where right-click isn't convenient) -->
+  <div class="modal-backdrop" id="shotPromptModal">
+    <div class="modal" style="max-width:340px; text-align:center;">
+      <div class="modal-header">
+        <strong id="shotPromptTitle">Log Shot</strong>
+        <button class="btn btn-sm" id="closeShotPrompt">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--muted);" id="shotPromptDesc">Was the shot made or missed?</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;">
+        <button class="btn btn-success" id="btnPromptMake" style="padding:14px; font-size:0.95rem;">● MAKE</button>
+        <button class="btn btn-danger" id="btnPromptMiss" style="padding:14px; font-size:0.95rem;">✕ MISS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Teams Modal -->
+  <div class="modal-backdrop" id="teamsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <strong>👥 Saved Team Rosters</strong>
+        <button class="btn btn-sm" id="closeTeamsModal">✕</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted);">
+        Save your team's roster once and load it before any game review with zero stats.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="saveTeamNameInput" class="input" placeholder="Team roster name..." style="flex:1;" />
+        <button class="btn btn-primary btn-sm" id="btnSaveCurrentTeam">Save Current Roster</button>
+      </div>
+      <div id="savedTeamsList" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <!-- Game History Modal -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <strong>🗂️ Saved Game Reviews</strong>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" id="btnArchiveCurrentGame">+ Save Current Game</button>
+          <button class="btn btn-sm" id="closeHistoryModal">✕</button>
+        </div>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted);">
+        All archived games feed automatically into your <strong>🏆 Season</strong> stats and combined shot chart.
+      </p>
+      <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Season Stats & Combined Shot Chart Modal -->
+  <div class="modal-backdrop" id="seasonModal">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <strong>🏆 Season Stats &amp; Combined Shot Chart</strong>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-success btn-sm" id="btnDownloadSeasonJpeg">🖼️ Season JPEG</button>
+          <button class="btn btn-sm" id="closeSeasonModal">✕</button>
+        </div>
+      </div>
+
+      <!-- Filter & Mode Toolbar -->
+      <div class="season-toolbar">
+        <div class="season-filters">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <label for="seasonTeamFilter" style="font-size:0.78rem; font-weight:700; color:var(--muted);">Team:</label>
+            <select id="seasonTeamFilter" class="input" style="padding:4px 8px; font-size:0.8rem; min-height:32px;"></select>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="seasonIncludeLive" />
+            Include current live game
+          </label>
+        </div>
+        <div class="segmented" role="group" aria-label="Season stat mode">
+          <button class="seg-btn active" id="btnSeasonAvg" data-mode="AVG">Per Game (Avg)</button>
+          <button class="seg-btn" id="btnSeasonTot" data-mode="TOT">Season Totals</button>
+        </div>
+      </div>
+
+      <!-- Team Season KPIs -->
+      <div class="season-kpis" id="seasonKpis"></div>
+
+      <!-- Leaderboard + Combined Shot Chart -->
+      <div class="season-body-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="seasonTableTitle">Season Player Stats</div>
+            <span style="font-size:0.72rem; color:var(--muted);">Tap column header to sort</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="seasonThead"></thead>
+              <tbody id="seasonTbody"></tbody>
+              <tfoot id="seasonTfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🎯 Season Shot Chart</div>
+            <select id="seasonShotPlayerFilter" class="input" style="padding:4px 8px; font-size:0.75rem; min-height:30px;">
+              <option value="ALL">All Players</option>
+            </select>
+          </div>
+          <div class="court-wrap">
+            <svg id="seasonCourtSvg" class="court-svg" viewBox="0 0 500 470" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="500" height="470" fill="#172033" />
+              <rect x="10" y="10" width="480" height="450" fill="none" stroke="#475569" stroke-width="2.5" />
+              <rect x="170" y="10" width="160" height="190" fill="rgba(59, 130, 246, 0.08)" stroke="#475569" stroke-width="2" />
+              <circle cx="250" cy="200" r="60" fill="none" stroke="#475569" stroke-width="2" />
+              <path d="M 210 52 A 40 40 0 0 0 290 52" fill="none" stroke="#64748b" stroke-width="1.8" />
+              <line x1="220" y1="40" x2="280" y2="40" stroke="#94a3b8" stroke-width="3" />
+              <circle cx="250" cy="52" r="8" fill="none" stroke="#f97316" stroke-width="2.5" />
+              <path d="M 30 10 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 10" fill="none" stroke="#64748b" stroke-width="2.2" />
+              <path d="M 190 460 A 60 60 0 0 1 310 460" fill="none" stroke="#475569" stroke-width="2" />
+              <g id="seasonShotMarkersLayer"></g>
+            </svg>
+            <div class="shot-legend">
+              <span class="legend-item"><span style="color:#4ade80; font-weight:900;">●</span> Make</span>
+              <span class="legend-item"><span style="color:#f87171; font-weight:900;">✕</span> Miss</span>
+            </div>
+            <div class="zone-splits">
+              <div class="zone-box"><div class="z-title">Paint</div><div class="z-val" id="seasonZonePaint">0/0 (0%)</div></div>
+              <div class="zone-box"><div class="z-title">Mid-Range</div><div class="z-val" id="seasonZoneMid">0/0 (0%)</div></div>
+              <div class="zone-box"><div class="z-title">3-Point</div><div class="z-val" id="seasonZoneThree">0/0 (0%)</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom In-App Confirmation Dialog (replaces window.confirm for reliable mobile & desktop execution) -->
+  <div class="modal-backdrop" id="confirmModal" style="z-index:110;">
+    <div class="modal confirm-box">
+      <div class="modal-header">
+        <strong id="confirmTitle">Confirm Action</strong>
+        <button class="btn btn-sm" id="closeConfirmModal">✕</button>
+      </div>
+      <p class="confirm-msg" id="confirmMessage">Are you sure?</p>
+      <label class="confirm-check" id="confirmCheckWrap" style="display:none;">
+        <input type="checkbox" id="confirmCheckbox" checked />
+        <span id="confirmCheckLabel">Save current game to History first</span>
+      </label>
+      <div class="confirm-actions">
+        <button class="btn btn-sm" id="btnConfirmCancel">Cancel</button>
+        <button class="btn btn-sm btn-primary" id="btnConfirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "hooptrack_single_team_v1";
+  const TEAMS_KEY = "hooptrack_saved_teams_v1";
+  const HISTORY_KEY = "hooptrack_game_history_v1";
+
+  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  function createDefaultPlayers() {
+    return [
+      { id: uid(), num: "4", name: "Alex Mercer", onCourt: true },
+      { id: uid(), num: "7", name: "Jordan Vance", onCourt: true },
+      { id: uid(), num: "11", name: "Samir Patel", onCourt: true },
+      { id: uid(), num: "23", name: "Liam O'Connor", onCourt: true },
+      { id: uid(), num: "34", name: "Marcus Cole", onCourt: true },
+      { id: uid(), num: "8", name: "Noah Brooks", onCourt: false },
+      { id: uid(), num: "15", name: "Ethan Hayes", onCourt: false }
+    ];
+  }
+
+  function createInitialState() {
+    const players = createDefaultPlayers();
+    return {
+      team: { name: "My Team", players },
+      oppName: "Opponent",
+      oppScore: 0,
+      period: "Q1",
+      date: new Date().toISOString().slice(0, 10),
+      activePlayerId: players[0].id,
+      events: []
+    };
+  }
+
+  let state = loadState();
+  let pendingShotCoords = null;
+  let seasonMode = "AVG"; // "AVG" or "TOT"
+  let seasonSortKey = "pts"; // "pts", "gp", "fgPct", "tpPct", "ftPct", "reb", "ast", "stl", "blk", "to", "pm", "eff"
+  let seasonSortDir = -1; // -1 desc, 1 asc
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.team && Array.isArray(parsed.team.players)) {
+          return parsed;
+        }
+      }
+    } catch (e) { /* fallback */ }
+    return createInitialState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* ignore quota errors */ }
+  }
+
+  function getSavedTeams() {
+    try {
+      return JSON.parse(localStorage.getItem(TEAMS_KEY) || "[]");
+    } catch (e) { return []; }
+  }
+
+  function setSavedTeams(list) {
+    localStorage.setItem(TEAMS_KEY, JSON.stringify(list));
+  }
+
+  function getGameHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    } catch (e) { return []; }
+  }
+
+  function setGameHistory(list) {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+  }
+
+  /* Custom In-App Confirm Modal (Replaces native window.confirm) */
+  function openConfirmModal({ title, message, okLabel = "Confirm", okClass = "btn-primary", showCheckbox = false, checkboxLabel = "", checkboxDefault = true }) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+
+      const okBtn = document.getElementById("btnConfirmOk");
+      okBtn.textContent = okLabel;
+      okBtn.className = `btn btn-sm ${okClass}`;
+
+      const checkWrap = document.getElementById("confirmCheckWrap");
+      const checkbox = document.getElementById("confirmCheckbox");
+      if (showCheckbox) {
+        checkWrap.style.display = "flex";
+        document.getElementById("confirmCheckLabel").textContent = checkboxLabel;
+        checkbox.checked = checkboxDefault;
+      } else {
+        checkWrap.style.display = "none";
+      }
+
+      modal.classList.add("open");
+
+      const cleanup = (confirmed) => {
+        modal.classList.remove("open");
+        okBtn.onclick = null;
+        document.getElementById("btnConfirmCancel").onclick = null;
+        document.getElementById("closeConfirmModal").onclick = null;
+        resolve({ confirmed, checked: checkbox.checked });
+      };
+
+      okBtn.onclick = () => cleanup(true);
+      document.getElementById("btnConfirmCancel").onclick = () => cleanup(false);
+      document.getElementById("closeConfirmModal").onclick = () => cleanup(false);
+    });
+  }
+
+  /* Compute Stats From Event Log (with explicit gameState support for Season aggregation) */
+  function computeGameStats(gameState = state) {
+    const statsMap = {};
+    const teamTotals = {
+      pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
+      ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0,
+      stl: 0, blk: 0, to: 0, pf: 0
+    };
+
+    const players = (gameState.team && Array.isArray(gameState.team.players)) ? gameState.team.players : [];
+    players.forEach(p => {
+      statsMap[p.id] = {
+        pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
+        ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0,
+        stl: 0, blk: 0, to: 0, pf: 0, pm: 0
+      };
+    });
+
+    const events = Array.isArray(gameState.events) ? gameState.events : [];
+    events.forEach(ev => {
+      if (ev.type === "NOTE") return;
+
+      // Opponent point event: affects +/- of our 5 on-court players
+      if (ev.type === "OPP_PTS") {
+        const delta = ev.pts || 0;
+        if (Array.isArray(ev.onCourtIds)) {
+          ev.onCourtIds.forEach(id => {
+            if (statsMap[id]) statsMap[id].pm -= delta;
+          });
+        }
+        return;
+      }
+
+      const s = statsMap[ev.playerId];
+      if (!s) return;
+
+      let pointsScored = 0;
+      switch (ev.type) {
+        case "2PM":
+          s.pts += 2; s.fgm += 1; s.fga += 1;
+          pointsScored = 2;
+          break;
+        case "2PA_MISS":
+          s.fga += 1;
+          break;
+        case "3PM":
+          s.pts += 3; s.fgm += 1; s.fga += 1; s.tpm += 1; s.tpa += 1;
+          pointsScored = 3;
+          break;
+        case "3PA_MISS":
+          s.fga += 1; s.tpa += 1;
+          break;
+        case "FTM":
+          s.pts += 1; s.ftm += 1; s.fta += 1;
+          pointsScored = 1;
+          break;
+        case "FTA_MISS":
+          s.fta += 1;
+          break;
+        case "OREB":
+          s.oreb += 1;
+          break;
+        case "DREB":
+          s.dreb += 1;
+          break;
+        case "AST":
+          s.ast += 1;
+          break;
+        case "STL":
+          s.stl += 1;
+          break;
+        case "BLK":
+          s.blk += 1;
+          break;
+        case "TO":
+          s.to += 1;
+          break;
+        case "PF":
+          s.pf += 1;
+          break;
+      }
+
+      if (pointsScored > 0 && Array.isArray(ev.onCourtIds)) {
+        ev.onCourtIds.forEach(id => {
+          if (statsMap[id]) statsMap[id].pm += pointsScored;
+        });
+      }
+    });
+
+    Object.values(statsMap).forEach(s => {
+      s.reb = s.oreb + s.dreb;
+      const missedFG = s.fga - s.fgm;
+      const missedFT = s.fta - s.ftm;
+      s.eff = (s.pts + s.reb + s.ast + s.stl + s.blk) - (missedFG + missedFT + s.to);
+
+      teamTotals.pts += s.pts;
+      teamTotals.fgm += s.fgm;
+      teamTotals.fga += s.fga;
+      teamTotals.tpm += s.tpm;
+      teamTotals.tpa += s.tpa;
+      teamTotals.ftm += s.ftm;
+      teamTotals.fta += s.fta;
+      teamTotals.oreb += s.oreb;
+      teamTotals.dreb += s.dreb;
+      teamTotals.ast += s.ast;
+      teamTotals.stl += s.stl;
+      teamTotals.blk += s.blk;
+      teamTotals.to += s.to;
+      teamTotals.pf += s.pf;
+    });
+
+    teamTotals.reb = teamTotals.oreb + teamTotals.dreb;
+    teamTotals.eff = (teamTotals.pts + teamTotals.reb + teamTotals.ast + teamTotals.stl + teamTotals.blk) -
+      ((teamTotals.fga - teamTotals.fgm) + (teamTotals.fta - teamTotals.ftm) + teamTotals.to);
+
+    return { statsMap, teamTotals };
+  }
+
+  function pct(made, att) {
+    if (!att) return "0%";
+    return Math.round((made / att) * 100) + "%";
+  }
+
+  function pctNum(made, att) {
+    if (!att) return 0;
+    return (made / att) * 100;
+  }
+
+  function getActivePlayer() {
+    return state.team.players.find(p => p.id === state.activePlayerId) || null;
+  }
+
+  function getOnCourtIds() {
+    return state.team.players.filter(p => p.onCourt).map(p => p.id);
+  }
+
+  /* Record Stat Event */
+  function recordStat(statType, shotCoords = null) {
+    const player = getActivePlayer();
+    if (!player) {
+      showToast("Select a player first!");
+      return;
+    }
+
+    const ev = {
+      id: uid(),
+      period: state.period,
+      playerId: player.id,
+      playerName: player.name,
+      playerNum: player.num,
+      type: statType,
+      onCourtIds: getOnCourtIds(),
+      shot: shotCoords
+    };
+
+    state.events.push(ev);
+    saveState();
+    renderAll();
+
+    const labels = {
+      "2PM": "+2 Make", "2PA_MISS": "2PT Miss",
+      "3PM": "+3 Make", "3PA_MISS": "3PT Miss",
+      "FTM": "+1 FT Make", "FTA_MISS": "FT Miss",
+      "OREB": "Off Reb", "DREB": "Def Reb",
+      "AST": "Assist", "STL": "Steal", "BLK": "Block",
+      "TO": "Turnover", "PF": "Foul"
+    };
+    showToast(`#${player.num} ${player.name}: ${labels[statType] || statType}`);
+  }
+
+  /* Adjust Opponent Score */
+  function adjustOppScore(delta) {
+    if (delta < 0 && state.oppScore <= 0) return;
+    const actualDelta = delta < 0 ? -Math.min(Math.abs(delta), state.oppScore) : delta;
+    state.oppScore += actualDelta;
+
+    state.events.push({
+      id: uid(),
+      period: state.period,
+      type: "OPP_PTS",
+      pts: actualDelta,
+      onCourtIds: getOnCourtIds()
+    });
+
+    saveState();
+    renderAll();
+    showToast(`${state.oppName}: ${actualDelta > 0 ? "+" : ""}${actualDelta} pts`);
+  }
+
+  /* Classify Shot Zone (Paint vs Mid-Range vs 3-Point) */
+  function classifyShot(x, y) {
+    const dx = x - 250;
+    const dy = y - 52;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const isThree = (y <= 140 && (x <= 30 || x >= 470)) || (y > 140 && dist >= 237.5);
+    const inPaint = (x >= 170 && x <= 330 && y >= 10 && y <= 200);
+    return {
+      isThree,
+      zone: isThree ? "THREE" : (inPaint ? "PAINT" : "MID")
+    };
+  }
+
+  function getSvgCoords(evt) {
+    const svg = document.getElementById("courtSvg");
+    const rect = svg.getBoundingClientRect();
+    const scaleX = 500 / rect.width;
+    const scaleY = 470 / rect.height;
+    const x = Math.max(12, Math.min(488, Math.round((evt.clientX - rect.left) * scaleX)));
+    const y = Math.max(12, Math.min(458, Math.round((evt.clientY - rect.top) * scaleY)));
+    return { x, y };
+  }
+
+  function handleCourtShot(x, y, isMake) {
+    const { isThree, zone } = classifyShot(x, y);
+    const statType = isThree
+      ? (isMake ? "3PM" : "3PA_MISS")
+      : (isMake ? "2PM" : "2PA_MISS");
+    recordStat(statType, { x, y, make: isMake, zone });
+  }
+
+  /* Render Everything */
+  function renderAll() {
+    const { statsMap, teamTotals } = computeGameStats();
+
+    // Scoreboard
+    document.getElementById("ourTeamName").value = state.team.name;
+    document.getElementById("oppTeamName").value = state.oppName;
+    document.getElementById("ourScore").textContent = teamTotals.pts;
+    document.getElementById("oppScore").textContent = state.oppScore;
+    document.getElementById("gameDate").value = state.date;
+    document.getElementById("boxScoreTitle").textContent = `${state.team.name} — Box Score`;
+    document.getElementById("ourSummaryLine").textContent =
+      `FG: ${teamTotals.fgm}/${teamTotals.fga} (${pct(teamTotals.fgm, teamTotals.fga)}) • 3PT: ${teamTotals.tpm}/${teamTotals.tpa} • FT: ${teamTotals.ftm}/${teamTotals.fta}`;
+
+    // Period pills
+    document.querySelectorAll(".period-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.q === state.period);
+    });
+
+    // Active Player Banner & Stat Buttons
+    const activePlayer = getActivePlayer();
+    const activeLabel = document.getElementById("activePlayerLabel");
+    if (activePlayer) {
+      activeLabel.textContent = `#${activePlayer.num || "-"} ${activePlayer.name}`;
+    } else {
+      activeLabel.textContent = "Select a player below";
+    }
+    document.querySelectorAll("#statButtonsGrid .stat-btn").forEach(btn => {
+      btn.disabled = !activePlayer;
+    });
+
+    // On-Court 5 Quick Strip
+    const onCourtPlayers = state.team.players.filter(p => p.onCourt);
+    document.getElementById("onCourtCounter").textContent = `On Court: ${onCourtPlayers.length}/5`;
+
+    const strip = document.getElementById("onCourtStrip");
+    strip.innerHTML = `<span class="oncourt-label">On Court (${onCourtPlayers.length})</span>`;
+    if (onCourtPlayers.length === 0) {
+      strip.innerHTML += `<span style="font-size:0.78rem; color:var(--muted);">Toggle "IN" in the table below to pin your active 5 here.</span>`;
+    } else {
+      onCourtPlayers.forEach(p => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "court-chip" + (p.id === state.activePlayerId ? " selected" : "");
+        chip.innerHTML = `<span class="num">#${escapeHtml(p.num || "-")}</span><span>${escapeHtml(p.name)}</span>`;
+        chip.addEventListener("click", () => {
+          state.activePlayerId = p.id;
+          saveState();
+          renderAll();
+        });
+        strip.appendChild(chip);
+      });
+    }
+
+    // Roster Table
+    const tbody = document.getElementById("rosterBody");
+    tbody.innerHTML = "";
+    state.team.players.forEach(p => {
+      const s = statsMap[p.id];
+      const tr = document.createElement("tr");
+      tr.className = "player-row" +
+        (p.id === state.activePlayerId ? " selected" : "") +
+        (p.onCourt ? " oncourt-row" : "");
+
+      const pmClass = s.pm > 0 ? "pm-pos" : (s.pm < 0 ? "pm-neg" : "pm-zero");
+      const pmText = s.pm > 0 ? `+${s.pm}` : `${s.pm}`;
+
+      tr.innerHTML = `
+        <td>
+          <button type="button" class="court-toggle ${p.onCourt ? "in" : ""}" data-action="toggle-court" title="Toggle On Court (for +/- and quick bar)">
+            ${p.onCourt ? "IN" : "OUT"}
+          </button>
+        </td>
+        <td class="player-col">
+          <span class="jersey-badge">${escapeHtml(p.num || "-")}</span>
+          <strong>${escapeHtml(p.name)}</strong>
+        </td>
+        <td class="pts-cell">${s.pts}</td>
+        <td>${s.fgm}/${s.fga}</td>
+        <td>${pct(s.fgm, s.fga)}</td>
+        <td>${s.tpm}/${s.tpa}</td>
+        <td>${pct(s.tpm, s.tpa)}</td>
+        <td>${s.ftm}/${s.fta}</td>
+        <td>${pct(s.ftm, s.fta)}</td>
+        <td>${s.oreb}</td>
+        <td>${s.dreb}</td>
+        <td><strong>${s.reb}</strong></td>
+        <td>${s.ast}</td>
+        <td>${s.stl}</td>
+        <td>${s.blk}</td>
+        <td>${s.to}</td>
+        <td>${s.pf}</td>
+        <td class="${pmClass}">${pmText}</td>
+        <td>${s.eff}</td>
+        <td><button type="button" class="pbp-del" data-action="remove-player" title="Remove player">✕</button></td>
+      `;
+
+      tr.addEventListener("click", (e) => {
+        const actionBtn = e.target.closest("[data-action]");
+        if (actionBtn) {
+          e.stopPropagation();
+          const act = actionBtn.dataset.action;
+          if (act === "toggle-court") {
+            if (!p.onCourt && getOnCourtIds().length >= 5) {
+              showToast("Already 5 players on court — sub someone OUT first.");
+              return;
+            }
+            p.onCourt = !p.onCourt;
+            saveState();
+            renderAll();
+          } else if (act === "remove-player") {
+            openConfirmModal({
+              title: "Remove Player",
+              message: `Remove ${p.name} from this game's box score?`,
+              okLabel: "Remove",
+              okClass: "btn-danger"
+            }).then(({ confirmed }) => {
+              if (!confirmed) return;
+              state.team.players = state.team.players.filter(pl => pl.id !== p.id);
+              if (state.activePlayerId === p.id) {
+                state.activePlayerId = state.team.players[0] ? state.team.players[0].id : null;
+              }
+              saveState();
+              renderAll();
+            });
+          }
+          return;
+        }
+        state.activePlayerId = p.id;
+        saveState();
+        renderAll();
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    // Team Totals Footer
+    const tfoot = document.getElementById("rosterFoot");
+    tfoot.innerHTML = `
+      <tr class="totals-row">
+        <td></td>
+        <td class="player-col">TEAM TOTALS</td>
+        <td class="pts-cell">${teamTotals.pts}</td>
+        <td>${teamTotals.fgm}/${teamTotals.fga}</td>
+        <td>${pct(teamTotals.fgm, teamTotals.fga)}</td>
+        <td>${teamTotals.tpm}/${teamTotals.tpa}</td>
+        <td>${pct(teamTotals.tpm, teamTotals.tpa)}</td>
+        <td>${teamTotals.ftm}/${teamTotals.fta}</td>
+        <td>${pct(teamTotals.ftm, teamTotals.fta)}</td>
+        <td>${teamTotals.oreb}</td>
+        <td>${teamTotals.dreb}</td>
+        <td>${teamTotals.reb}</td>
+        <td>${teamTotals.ast}</td>
+        <td>${teamTotals.stl}</td>
+        <td>${teamTotals.blk}</td>
+        <td>${teamTotals.to}</td>
+        <td>${teamTotals.pf}</td>
+        <td>—</td>
+        <td>${teamTotals.eff}</td>
+        <td></td>
+      </tr>
+    `;
+
+    // Shot Chart & Zone Splits
+    renderShotChart(state.events, "shotFilterSelect", "shotMarkersLayer", "zonePaint", "zoneMid", "zoneThree");
+
+    // Play-by-Play Feed
+    renderPlayByPlay();
+
+    // Undo button state
+    document.getElementById("btnUndo").disabled = state.events.length === 0;
+  }
+
+  function renderShotChart(eventsList, filterSelectId, layerId, paintElId, midElId, threeElId, explicitPlayerKey = null) {
+    const filterVal = explicitPlayerKey !== null
+      ? explicitPlayerKey
+      : (filterSelectId ? document.getElementById(filterSelectId).value : "TEAM");
+
+    const layer = document.getElementById(layerId);
+    layer.innerHTML = "";
+
+    const zones = {
+      PAINT: { m: 0, a: 0 },
+      MID: { m: 0, a: 0 },
+      THREE: { m: 0, a: 0 }
+    };
+
+    eventsList.forEach(ev => {
+      if (!ev.shot) return;
+      if (filterVal === "ACTIVE" && ev.playerId !== state.activePlayerId) return;
+      if (filterVal !== "TEAM" && filterVal !== "ACTIVE" && filterVal !== "ALL") {
+        // Season player key filter
+        const key = normalizePlayerKey(ev.playerNum, ev.playerName);
+        if (key !== filterVal) return;
+      }
+
+      const { x, y, make, zone } = ev.shot;
+      if (zones[zone]) {
+        zones[zone].a += 1;
+        if (make) zones[zone].m += 1;
+      }
+
+      if (make) {
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", x);
+        c.setAttribute("cy", y);
+        c.setAttribute("r", "6");
+        c.setAttribute("fill", "rgba(34, 197, 94, 0.25)");
+        c.setAttribute("stroke", "#4ade80");
+        c.setAttribute("stroke-width", "2.2");
+        layer.appendChild(c);
+      } else {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("stroke", "#f87171");
+        g.setAttribute("stroke-width", "2.2");
+        const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l1.setAttribute("x1", x - 5); l1.setAttribute("y1", y - 5);
+        l1.setAttribute("x2", x + 5); l1.setAttribute("y2", y + 5);
+        const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l2.setAttribute("x1", x + 5); l2.setAttribute("y1", y - 5);
+        l2.setAttribute("x2", x - 5); l2.setAttribute("y2", y + 5);
+        g.appendChild(l1);
+        g.appendChild(l2);
+        layer.appendChild(g);
+      }
+    });
+
+    document.getElementById(paintElId).textContent = `${zones.PAINT.m}/${zones.PAINT.a} (${pct(zones.PAINT.m, zones.PAINT.a)})`;
+    document.getElementById(midElId).textContent = `${zones.MID.m}/${zones.MID.a} (${pct(zones.MID.m, zones.MID.a)})`;
+    document.getElementById(threeElId).textContent = `${zones.THREE.m}/${zones.THREE.a} (${pct(zones.THREE.m, zones.THREE.a)})`;
+  }
+
+  function renderPlayByPlay() {
+    const list = document.getElementById("pbpList");
+    document.getElementById("eventCountLabel").textContent = `${state.events.length} events`;
+
+    if (state.events.length === 0) {
+      list.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:0.8rem; padding:18px;">No plays logged yet. Select a player and tap a stat or court spot.</div>`;
+      return;
+    }
+
+    const badgeMap = {
+      "2PM": ["+2 MAKE", "make"],
+      "2PA_MISS": ["2PT MISS", "miss"],
+      "3PM": ["+3 MAKE", "make"],
+      "3PA_MISS": ["3PT MISS", "miss"],
+      "FTM": ["+1 FT MAKE", "make"],
+      "FTA_MISS": ["FT MISS", "miss"],
+      "OREB": ["OFF REB", "neutral"],
+      "DREB": ["DEF REB", "neutral"],
+      "AST": ["ASSIST", "neutral"],
+      "STL": ["STEAL", "neutral"],
+      "BLK": ["BLOCK", "neutral"],
+      "TO": ["TURNOVER", "miss"],
+      "PF": ["FOUL", "miss"]
+    };
+
+    list.innerHTML = "";
+    [...state.events].reverse().forEach(ev => {
+      const item = document.createElement("div");
+      item.className = "pbp-item";
+
+      if (ev.type === "OPP_PTS") {
+        const sign = ev.pts > 0 ? "+" : "";
+        item.innerHTML = `
+          <div class="pbp-left">
+            <span class="pbp-q">${escapeHtml(ev.period)}</span>
+            <span class="pbp-tag opp">OPP ${sign}${ev.pts}</span>
+            <span>${escapeHtml(state.oppName)}</span>
+          </div>
+          <button type="button" class="pbp-del" title="Delete event">✕</button>
+        `;
+      } else if (ev.type === "NOTE") {
+        item.innerHTML = `
+          <div class="pbp-left">
+            <span class="pbp-q">${escapeHtml(ev.period)}</span>
+            <span class="pbp-tag note">FILM NOTE</span>
+            <span>${escapeHtml(ev.text)}</span>
+          </div>
+          <button type="button" class="pbp-del" title="Delete note">✕</button>
+        `;
+      } else {
+        const [label, cls] = badgeMap[ev.type] || [ev.type, "neutral"];
+        item.innerHTML = `
+          <div class="pbp-left">
+            <span class="pbp-q">${escapeHtml(ev.period)}</span>
+            <span class="pbp-tag ${cls}">${label}</span>
+            <span><strong>#${escapeHtml(ev.playerNum || "-")} ${escapeHtml(ev.playerName)}</strong>${ev.shot ? " (Chart)" : ""}</span>
+          </div>
+          <button type="button" class="pbp-del" title="Delete event">✕</button>
+        `;
+      }
+
+      item.querySelector(".pbp-del").addEventListener("click", () => {
+        if (ev.type === "OPP_PTS") {
+          state.oppScore = Math.max(0, state.oppScore - (ev.pts || 0));
+        }
+        state.events = state.events.filter(e => e.id !== ev.id);
+        saveState();
+        renderAll();
+      });
+
+      list.appendChild(item);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* =========================================================================
+     SEASON AGGREGATION & LEADERBOARD LOGIC
+     ========================================================================= */
+
+  function normalizePlayerKey(num, name) {
+    const cleanNum = String(num || "").trim().toLowerCase();
+    const cleanName = String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return `${cleanNum}::${cleanName}`;
+  }
+
+  function getSeasonGamesList() {
+    const history = getGameHistory();
+    const games = history.map(item => ({
+      id: item.id,
+      date: item.date,
+      snapshot: item.snapshot
+    }));
+
+    const includeLive = document.getElementById("seasonIncludeLive").checked;
+    if (includeLive) {
+      games.unshift({
+        id: "LIVE_CURRENT",
+        date: state.date,
+        snapshot: JSON.parse(JSON.stringify(state))
+      });
+    }
+    return games;
+  }
+
+  function populateSeasonTeamDropdown() {
+    const select = document.getElementById("seasonTeamFilter");
+    const prevVal = select.value;
+    const allGames = getSeasonGamesList();
+
+    const teamNames = new Set();
+    allGames.forEach(g => {
+      if (g.snapshot && g.snapshot.team && g.snapshot.team.name) {
+        teamNames.add(g.snapshot.team.name.trim());
+      }
+    });
+
+    select.innerHTML = "";
+    const optAll = document.createElement("option");
+    optAll.value = "__ALL__";
+    optAll.textContent = `All Saved Teams (${allGames.length} games)`;
+    select.appendChild(optAll);
+
+    Array.from(teamNames).sort().forEach(name => {
+      const count = allGames.filter(g => (g.snapshot?.team?.name || "").trim() === name).length;
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = `${name} (${count} ${count === 1 ? "game" : "games"})`;
+      select.appendChild(opt);
+    });
+
+    if (prevVal && Array.from(select.options).some(o => o.value === prevVal)) {
+      select.value = prevVal;
+    } else if (teamNames.has((state.team.name || "").trim())) {
+      select.value = (state.team.name || "").trim();
+    } else {
+      select.value = "__ALL__";
+    }
+  }
+
+  function computeSeasonData() {
+    const selectedTeam = document.getElementById("seasonTeamFilter").value;
+    const allGames = getSeasonGamesList();
+    const filteredGames = selectedTeam === "__ALL__"
+      ? allGames
+      : allGames.filter(g => (g.snapshot?.team?.name || "").trim() === selectedTeam);
+
+    let wins = 0;
+    let losses = 0;
+    let ties = 0;
+    let totalTeamPts = 0;
+    let totalOppPts = 0;
+    let totalFgm = 0;
+    let totalFga = 0;
+
+    const playerAgg = {};
+    const combinedEvents = [];
+
+    filteredGames.forEach(g => {
+      const snap = g.snapshot;
+      if (!snap || !snap.team) return;
+
+      const { statsMap, teamTotals } = computeGameStats(snap);
+      const ourPts = teamTotals.pts;
+      const oppPts = Number(snap.oppScore || 0);
+
+      totalTeamPts += ourPts;
+      totalOppPts += oppPts;
+      totalFgm += teamTotals.fgm;
+      totalFga += teamTotals.fga;
+
+      if (ourPts > oppPts) wins++;
+      else if (ourPts < oppPts) losses++;
+      else ties++;
+
+      (snap.events || []).forEach(ev => combinedEvents.push(ev));
+
+      (snap.team.players || []).forEach(p => {
+        const s = statsMap[p.id];
+        if (!s) return;
+
+        // Check if player participated (either on court or logged any stat)
+        const hasActivity = p.onCourt || s.fga > 0 || s.fta > 0 || s.reb > 0 || s.ast > 0 || s.stl > 0 || s.blk > 0 || s.to > 0 || s.pf > 0 || s.pm !== 0;
+        const key = normalizePlayerKey(p.num, p.name);
+
+        if (!playerAgg[key]) {
+          playerAgg[key] = {
+            key,
+            num: p.num || "-",
+            name: p.name,
+            gp: 0,
+            pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
+            ftm: 0, fta: 0, oreb: 0, dreb: 0, reb: 0,
+            ast: 0, stl: 0, blk: 0, to: 0, pf: 0,
+            pm: 0, eff: 0
+          };
+        }
+
+        const agg = playerAgg[key];
+        if (p.num && agg.num === "-") agg.num = p.num;
+        if (hasActivity) agg.gp += 1;
+
+        agg.pts += s.pts;
+        agg.fgm += s.fgm;
+        agg.fga += s.fga;
+        agg.tpm += s.tpm;
+        agg.tpa += s.tpa;
+        agg.ftm += s.ftm;
+        agg.fta += s.fta;
+        agg.oreb += s.oreb;
+        agg.dreb += s.dreb;
+        agg.reb += s.reb;
+        agg.ast += s.ast;
+        agg.stl += s.stl;
+        agg.blk += s.blk;
+        agg.to += s.to;
+        agg.pf += s.pf;
+        agg.pm += s.pm;
+        agg.eff += s.eff;
+      });
+    });
+
+    const playersList = Object.values(playerAgg).map(p => {
+      const div = p.gp > 0 ? p.gp : 1;
+      return {
+        ...p,
+        ppg: p.pts / div,
+        rpg: p.reb / div,
+        apg: p.ast / div,
+        spg: p.stl / div,
+        bpg: p.blk / div,
+        topg: p.to / div,
+        pfpg: p.pf / div,
+        effpg: p.eff / div,
+        fgPct: pctNum(p.fgm, p.fga),
+        tpPct: pctNum(p.tpm, p.tpa),
+        ftPct: pctNum(p.ftm, p.fta)
+      };
+    });
+
+    return {
+      teamLabel: selectedTeam === "__ALL__" ? "All Saved Teams" : selectedTeam,
+      gamesCount: filteredGames.length,
+      wins,
+      losses,
+      ties,
+      totalTeamPts,
+      totalOppPts,
+      totalFgm,
+      totalFga,
+      playersList,
+      combinedEvents
+    };
+  }
+
+  function renderSeasonModal() {
+    populateSeasonTeamDropdown();
+    const data = computeSeasonData();
+    const gpTeam = data.gamesCount || 1;
+
+    // 1. KPI Summary Cards
+    const recordText = data.ties > 0 ? `${data.wins}-${data.losses}-${data.ties}` : `${data.wins}-${data.losses}`;
+    const winPct = data.gamesCount > 0 ? Math.round((data.wins / data.gamesCount) * 100) + "%" : "0%";
+    const teamPpg = data.gamesCount > 0 ? (data.totalTeamPts / gpTeam).toFixed(1) : "0.0";
+    const oppPpg = data.gamesCount > 0 ? (data.totalOppPts / gpTeam).toFixed(1) : "0.0";
+    const diff = data.gamesCount > 0 ? ((data.totalTeamPts - data.totalOppPts) / gpTeam) : 0;
+    const diffText = diff > 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1);
+    const diffColor = diff > 0 ? "#4ade80" : (diff < 0 ? "#f87171" : "var(--text)");
+
+    document.getElementById("seasonKpis").innerHTML = `
+      <div class="kpi-box">
+        <div class="kpi-label">Season Record</div>
+        <div class="kpi-val">${recordText}</div>
+        <div class="kpi-sub">${winPct} Win Rate (${data.gamesCount} GP)</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Team PPG</div>
+        <div class="kpi-val">${teamPpg}</div>
+        <div class="kpi-sub">${data.totalTeamPts} Total PTS</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Opponent PPG</div>
+        <div class="kpi-val">${oppPpg}</div>
+        <div class="kpi-sub">${data.totalOppPts} Allowed</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Avg Point Diff</div>
+        <div class="kpi-val" style="color:${diffColor};">${diffText}</div>
+        <div class="kpi-sub">Per Game Margin</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Season FG%</div>
+        <div class="kpi-val">${pct(data.totalFgm, data.totalFga)}</div>
+        <div class="kpi-sub">${data.totalFgm}/${data.totalFga} FGM/FGA</div>
+      </div>
+    `;
+
+    // 2. Player Filter Dropdown for Season Shot Chart
+    const shotPlayerSel = document.getElementById("seasonShotPlayerFilter");
+    const prevShotPlayer = shotPlayerSel.value;
+    shotPlayerSel.innerHTML = `<option value="ALL">All Players (${data.teamLabel})</option>`;
+    [...data.playersList]
+      .sort((a, b) => b.pts - a.pts)
+      .forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.key;
+        opt.textContent = `#${p.num} ${p.name}`;
+        shotPlayerSel.appendChild(opt);
+      });
+    if (prevShotPlayer && Array.from(shotPlayerSel.options).some(o => o.value === prevShotPlayer)) {
+      shotPlayerSel.value = prevShotPlayer;
+    } else {
+      shotPlayerSel.value = "ALL";
+    }
+
+    // 3. Render Combined Shot Chart
+    renderShotChart(
+      data.combinedEvents,
+      null,
+      "seasonShotMarkersLayer",
+      "seasonZonePaint",
+      "seasonZoneMid",
+      "seasonZoneThree",
+      shotPlayerSel.value
+    );
+
+    // 4. Render Season Leaderboard Table
+    document.getElementById("seasonTableTitle").textContent =
+      `${data.teamLabel} — ${seasonMode === "AVG" ? "Per-Game Averages" : "Season Totals"}`;
+
+    const isAvg = seasonMode === "AVG";
+    const cols = [
+      { key: "name", label: "Player", align: "left" },
+      { key: "gp", label: "GP" },
+      { key: isAvg ? "ppg" : "pts", label: isAvg ? "PPG" : "PTS" },
+      { key: "fgPct", label: "FG%" },
+      { key: "tpPct", label: "3P%" },
+      { key: "ftPct", label: "FT%" },
+      { key: isAvg ? "rpg" : "reb", label: isAvg ? "RPG" : "REB" },
+      { key: isAvg ? "apg" : "ast", label: isAvg ? "APG" : "AST" },
+      { key: isAvg ? "spg" : "stl", label: isAvg ? "SPG" : "STL" },
+      { key: isAvg ? "bpg" : "blk", label: isAvg ? "BPG" : "BLK" },
+      { key: isAvg ? "topg" : "to", label: isAvg ? "TOPG" : "TO" },
+      { key: "pm", label: "+/-" },
+      { key: isAvg ? "effpg" : "eff", label: isAvg ? "EFF/G" : "EFF" }
+    ];
+
+    const thead = document.getElementById("seasonThead");
+    thead.innerHTML = `<tr>${cols.map(c => {
+      const isSorted = seasonSortKey === c.key;
+      const arrow = isSorted ? (seasonSortDir === -1 ? " ▼" : " ▲") : "";
+      return `<th class="sortable ${c.align === "left" ? "player-col" : ""} ${isSorted ? "sort-active" : ""}" data-sort="${c.key}">${c.label}${arrow}</th>`;
+    }).join("")}</tr>`;
+
+    thead.querySelectorAll("th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        if (seasonSortKey === key) {
+          seasonSortDir *= -1;
+        } else {
+          seasonSortKey = key;
+          seasonSortDir = key === "name" ? 1 : -1;
+        }
+        renderSeasonModal();
+      });
+    });
+
+    const sortedPlayers = [...data.playersList].sort((a, b) => {
+      if (seasonSortKey === "name") {
+        return a.name.localeCompare(b.name) * seasonSortDir;
+      }
+      const va = a[seasonSortKey] ?? 0;
+      const vb = b[seasonSortKey] ?? 0;
+      if (vb !== va) return (va - vb) * seasonSortDir;
+      return b.pts - a.pts;
+    });
+
+    const tbody = document.getElementById("seasonTbody");
+    const tfoot = document.getElementById("seasonTfoot");
+    tbody.innerHTML = "";
+    tfoot.innerHTML = "";
+
+    if (data.gamesCount === 0 || sortedPlayers.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${cols.length}" style="padding:22px; color:var(--muted);">No games saved for this team yet. Use <strong>History → + Save Current Game</strong> or toggle <strong>Include current live game</strong> above.</td></tr>`;
+      return;
+    }
+
+    sortedPlayers.forEach(p => {
+      const tr = document.createElement("tr");
+      const pmClass = p.pm > 0 ? "pm-pos" : (p.pm < 0 ? "pm-neg" : "pm-zero");
+      const pmText = p.pm > 0 ? `+${p.pm}` : `${p.pm}`;
+
+      tr.innerHTML = `
+        <td class="player-col"><span class="jersey-badge">${escapeHtml(p.num)}</span><strong>${escapeHtml(p.name)}</strong></td>
+        <td>${p.gp}</td>
+        <td class="pts-cell">${isAvg ? p.ppg.toFixed(1) : p.pts}</td>
+        <td>${pct(p.fgm, p.fga)} <span style="color:var(--muted); font-size:0.7rem;">(${p.fgm}/${p.fga})</span></td>
+        <td>${pct(p.tpm, p.tpa)}</td>
+        <td>${pct(p.ftm, p.fta)}</td>
+        <td><strong>${isAvg ? p.rpg.toFixed(1) : p.reb}</strong></td>
+        <td>${isAvg ? p.apg.toFixed(1) : p.ast}</td>
+        <td>${isAvg ? p.spg.toFixed(1) : p.stl}</td>
+        <td>${isAvg ? p.bpg.toFixed(1) : p.blk}</td>
+        <td>${isAvg ? p.topg.toFixed(1) : p.to}</td>
+        <td class="${pmClass}">${pmText}</td>
+        <td>${isAvg ? p.effpg.toFixed(1) : p.eff}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Team Season Totals/Averages Row
+    const tot = data.playersList.reduce((acc, p) => {
+      acc.pts += p.pts; acc.fgm += p.fgm; acc.fga += p.fga;
+      acc.tpm += p.tpm; acc.tpa += p.tpa; acc.ftm += p.ftm; acc.fta += p.fta;
+      acc.reb += p.reb; acc.ast += p.ast; acc.stl += p.stl;
+      acc.blk += p.blk; acc.to += p.to; acc.eff += p.eff;
+      return acc;
+    }, { pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, eff: 0 });
+
+    const gDiv = data.gamesCount || 1;
+    tfoot.innerHTML = `
+      <tr class="totals-row">
+        <td class="player-col">TEAM SEASON ${isAvg ? "AVG" : "TOTALS"}</td>
+        <td>${data.gamesCount}</td>
+        <td class="pts-cell">${isAvg ? (tot.pts / gDiv).toFixed(1) : tot.pts}</td>
+        <td>${pct(tot.fgm, tot.fga)} (${tot.fgm}/${tot.fga})</td>
+        <td>${pct(tot.tpm, tot.tpa)}</td>
+        <td>${pct(tot.ftm, tot.fta)}</td>
+        <td>${isAvg ? (tot.reb / gDiv).toFixed(1) : tot.reb}</td>
+        <td>${isAvg ? (tot.ast / gDiv).toFixed(1) : tot.ast}</td>
+        <td>${isAvg ? (tot.stl / gDiv).toFixed(1) : tot.stl}</td>
+        <td>${isAvg ? (tot.blk / gDiv).toFixed(1) : tot.blk}</td>
+        <td>${isAvg ? (tot.to / gDiv).toFixed(1) : tot.to}</td>
+        <td>—</td>
+        <td>${isAvg ? (tot.eff / gDiv).toFixed(1) : tot.eff}</td>
+      </tr>
+    `;
+  }
+
+  /* =========================================================================
+     JPEG EXPORT GENERATORS (Box Score, Shot Chart, Combined Report, Season)
+     ========================================================================= */
+
+  function downloadCanvasAsJpeg(canvas, filename) {
+    const link = document.createElement("a");
+    link.download = filename;
+    link.href = canvas.toDataURL("image/jpeg", 0.94);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  function renderBoxScoreOnCanvas(ctx, startX, startY, width) {
+    const { statsMap, teamTotals } = computeGameStats();
+    const players = state.team.players;
+    const rowH = 34;
+    const headerH = 38;
+    const totalHeight = headerH + (players.length + 1) * rowH;
+
+    drawRoundedRect(ctx, startX, startY, width, totalHeight, 10, "#1e293b", "#334155");
+
+    const cols = [
+      { label: "#", w: 0.045, align: "center" },
+      { label: "PLAYER", w: 0.195, align: "left" },
+      { label: "PTS", w: 0.055, align: "center" },
+      { label: "FG", w: 0.065, align: "center" },
+      { label: "FG%", w: 0.055, align: "center" },
+      { label: "3PT", w: 0.06, align: "center" },
+      { label: "3P%", w: 0.055, align: "center" },
+      { label: "FT", w: 0.06, align: "center" },
+      { label: "FT%", w: 0.055, align: "center" },
+      { label: "OREB", w: 0.05, align: "center" },
+      { label: "DREB", w: 0.05, align: "center" },
+      { label: "REB", w: 0.05, align: "center" },
+      { label: "AST", w: 0.045, align: "center" },
+      { label: "STL", w: 0.045, align: "center" },
+      { label: "BLK", w: 0.045, align: "center" },
+      { label: "TO", w: 0.04, align: "center" },
+      { label: "PF", w: 0.04, align: "center" },
+      { label: "+/-", w: 0.045, align: "center" },
+      { label: "EFF", w: 0.045, align: "center" }
+    ];
+
+    ctx.fillStyle = "#162033";
+    ctx.fillRect(startX + 1, startY + 1, width - 2, headerH);
+    ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.textBaseline = "middle";
+
+    let cx = startX;
+    cols.forEach(c => {
+      const cw = c.w * width;
+      ctx.textAlign = c.align;
+      const tx = c.align === "left" ? cx + 10 : cx + cw / 2;
+      ctx.fillText(c.label, tx, startY + headerH / 2);
+      cx += cw;
+    });
+
+    players.forEach((p, idx) => {
+      const ry = startY + headerH + idx * rowH;
+      const s = statsMap[p.id];
+      if (idx % 2 === 1) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+        ctx.fillRect(startX + 1, ry, width - 2, rowH);
+      }
+      ctx.strokeStyle = "rgba(51, 65, 85, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(startX, ry);
+      ctx.lineTo(startX + width, ry);
+      ctx.stroke();
+
+      const pmText = s.pm > 0 ? `+${s.pm}` : `${s.pm}`;
+      const vals = [
+        p.num || "-",
+        p.name,
+        String(s.pts),
+        `${s.fgm}/${s.fga}`,
+        pct(s.fgm, s.fga),
+        `${s.tpm}/${s.tpa}`,
+        pct(s.tpm, s.tpa),
+        `${s.ftm}/${s.fta}`,
+        pct(s.ftm, s.fta),
+        String(s.oreb),
+        String(s.dreb),
+        String(s.reb),
+        String(s.ast),
+        String(s.stl),
+        String(s.blk),
+        String(s.to),
+        String(s.pf),
+        pmText,
+        String(s.eff)
+      ];
+
+      let colX = startX;
+      vals.forEach((v, ci) => {
+        const cw = cols[ci].w * width;
+        ctx.textAlign = cols[ci].align;
+        ctx.font = (ci === 1 || ci === 2 || ci === 11)
+          ? "700 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+          : "500 12.5px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+
+        if (ci === 17) {
+          ctx.fillStyle = s.pm > 0 ? "#4ade80" : (s.pm < 0 ? "#f87171" : "#94a3b8");
+        } else if (ci === 2) {
+          ctx.fillStyle = "#ffffff";
+        } else {
+          ctx.fillStyle = "#e2e8f0";
+        }
+
+        const tx = cols[ci].align === "left" ? colX + 10 : colX + cw / 2;
+        ctx.fillText(v, tx, ry + rowH / 2);
+        colX += cw;
+      });
+    });
+
+    const ty = startY + headerH + players.length * rowH;
+    ctx.fillStyle = "#162033";
+    ctx.fillRect(startX + 1, ty, width - 2, rowH - 1);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(startX, ty);
+    ctx.lineTo(startX + width, ty);
+    ctx.stroke();
+
+    const totVals = [
+      "",
+      "TEAM TOTALS",
+      String(teamTotals.pts),
+      `${teamTotals.fgm}/${teamTotals.fga}`,
+      pct(teamTotals.fgm, teamTotals.fga),
+      `${teamTotals.tpm}/${teamTotals.tpa}`,
+      pct(teamTotals.tpm, teamTotals.tpa),
+      `${teamTotals.ftm}/${teamTotals.fta}`,
+      pct(teamTotals.ftm, teamTotals.fta),
+      String(teamTotals.oreb),
+      String(teamTotals.dreb),
+      String(teamTotals.reb),
+      String(teamTotals.ast),
+      String(teamTotals.stl),
+      String(teamTotals.blk),
+      String(teamTotals.to),
+      String(teamTotals.pf),
+      "—",
+      String(teamTotals.eff)
+    ];
+
+    let tColX = startX;
+    ctx.font = "800 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    totVals.forEach((v, ci) => {
+      const cw = cols[ci].w * width;
+      ctx.textAlign = cols[ci].align;
+      const tx = cols[ci].align === "left" ? tColX + 10 : tColX + cw / 2;
+      ctx.fillText(v, tx, ty + rowH / 2);
+      tColX += cw;
+    });
+
+    return totalHeight;
+  }
+
+  function renderShotChartOnCanvas(ctx, startX, startY, courtW, eventsSource = state.events, filterOverride = null, subtitleOverride = null) {
+    const scale = courtW / 500;
+    const courtH = 470 * scale;
+    const filterVal = filterOverride !== null ? filterOverride : document.getElementById("shotFilterSelect").value;
+    const activePlayer = getActivePlayer();
+
+    let titleText = subtitleOverride || "Shot Chart — All Players";
+    if (!subtitleOverride && filterVal === "ACTIVE" && activePlayer) {
+      titleText = `Shot Chart — #${activePlayer.num || "-"} ${activePlayer.name}`;
+    }
+
+    ctx.font = "800 15px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "left";
+    ctx.fillText(titleText, startX, startY - 10);
+
+    drawRoundedRect(ctx, startX, startY, courtW, courtH, 10, "#172033", "#334155");
+
+    ctx.save();
+    ctx.translate(startX, startY);
+    ctx.scale(scale, scale);
+
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(10, 10, 480, 450);
+
+    ctx.fillStyle = "rgba(59, 130, 246, 0.08)";
+    ctx.fillRect(170, 10, 160, 190);
+    ctx.strokeRect(170, 10, 160, 190);
+
+    ctx.beginPath();
+    ctx.arc(250, 200, 60, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(250, 52, 40, 0, Math.PI, false);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(220, 40);
+    ctx.lineTo(280, 40);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#f97316";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(250, 52, 8, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(30, 10);
+    ctx.lineTo(30, 140);
+    ctx.arc(250, 52, 237.5, Math.acos(220 / 237.5), Math.PI - Math.acos(220 / 237.5), false);
+    ctx.lineTo(470, 10);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(250, 460, 60, Math.PI, 0, false);
+    ctx.stroke();
+
+    const zones = { PAINT: { m: 0, a: 0 }, MID: { m: 0, a: 0 }, THREE: { m: 0, a: 0 } };
+    eventsSource.forEach(ev => {
+      if (!ev.shot) return;
+      if (filterVal === "ACTIVE" && ev.playerId !== state.activePlayerId) return;
+      if (filterVal !== "TEAM" && filterVal !== "ACTIVE" && filterVal !== "ALL") {
+        if (normalizePlayerKey(ev.playerNum, ev.playerName) !== filterVal) return;
+      }
+
+      const { x, y, make, zone } = ev.shot;
+      if (zones[zone]) {
+        zones[zone].a += 1;
+        if (make) zones[zone].m += 1;
+      }
+
+      if (make) {
+        ctx.fillStyle = "rgba(34, 197, 94, 0.28)";
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x - 5.5, y - 5.5);
+        ctx.lineTo(x + 5.5, y + 5.5);
+        ctx.moveTo(x + 5.5, y - 5.5);
+        ctx.lineTo(x - 5.5, y + 5.5);
+        ctx.stroke();
+      }
+    });
+
+    ctx.restore();
+
+    const boxY = startY + courtH + 10;
+    const boxW = (courtW - 16) / 3;
+    const zoneItems = [
+      { label: "PAINT", val: `${zones.PAINT.m}/${zones.PAINT.a} (${pct(zones.PAINT.m, zones.PAINT.a)})` },
+      { label: "MID-RANGE", val: `${zones.MID.m}/${zones.MID.a} (${pct(zones.MID.m, zones.MID.a)})` },
+      { label: "3-POINT", val: `${zones.THREE.m}/${zones.THREE.a} (${pct(zones.THREE.m, zones.THREE.a)})` }
+    ];
+
+    zoneItems.forEach((z, idx) => {
+      const bx = startX + idx * (boxW + 8);
+      drawRoundedRect(ctx, bx, boxY, boxW, 48, 7, "#162033", "#334155");
+      ctx.textAlign = "center";
+      ctx.font = "700 10px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(z.label, bx + boxW / 2, boxY + 16);
+      ctx.font = "800 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(z.val, bx + boxW / 2, boxY + 35);
+    });
+
+    return courtH + 58;
+  }
+
+  function exportBoxScoreJpeg() {
+    const { teamTotals } = computeGameStats();
+    const pad = 28;
+    const width = 1220;
+    const headerBlockH = 82;
+    const tableH = 38 + (state.team.players.length + 1) * 34;
+    const height = pad * 2 + headerBlockH + tableH + 24;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.textAlign = "left";
+    ctx.font = "800 24px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${state.team.name} vs ${state.oppName}`, pad, pad + 26);
+
+    ctx.font = "600 14px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`Final Score: ${state.team.name} ${teamTotals.pts} — ${state.oppName} ${state.oppScore}   |   Date: ${state.date}   |   Stat Mad`, pad, pad + 52);
+
+    renderBoxScoreOnCanvas(ctx, pad, pad + headerBlockH, width - pad * 2);
+
+    const safeTeam = state.team.name.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    downloadCanvasAsJpeg(canvas, `${safeTeam}_boxscore_${state.date}.jpg`);
+    showToast("Box Score JPEG downloaded!");
+  }
+
+  function exportShotChartJpeg() {
+    const pad = 26;
+    const courtW = 460;
+    const width = courtW + pad * 2;
+    const height = 590;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.textAlign = "left";
+    ctx.font = "800 18px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${state.team.name} vs ${state.oppName} (${state.date})`, pad, pad + 18);
+
+    renderShotChartOnCanvas(ctx, pad, pad + 54, courtW);
+
+    const safeTeam = state.team.name.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    downloadCanvasAsJpeg(canvas, `${safeTeam}_shotchart_${state.date}.jpg`);
+    showToast("Shot Chart JPEG downloaded!");
+  }
+
+  function exportFullReportJpeg() {
+    const { teamTotals } = computeGameStats();
+    const pad = 28;
+    const width = 1220;
+    const headerH = 86;
+    const tableH = 38 + (state.team.players.length + 1) * 34;
+    const courtW = 420;
+    const courtSectionH = Math.round(470 * (courtW / 500)) + 90;
+    const height = pad * 2 + headerH + tableH + 34 + courtSectionH;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, width, height);
+
+    drawRoundedRect(ctx, pad, pad, width - pad * 2, 68, 10, "#1e293b", "#334155");
+    ctx.textAlign = "left";
+    ctx.font = "800 22px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${state.team.name} ${teamTotals.pts}  —  ${state.oppName} ${state.oppScore}`, pad + 18, pad + 30);
+
+    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`Date: ${state.date}   •   FG: ${teamTotals.fgm}/${teamTotals.fga} (${pct(teamTotals.fgm, teamTotals.fga)})   •   3PT: ${teamTotals.tpm}/${teamTotals.tpa} (${pct(teamTotals.tpm, teamTotals.tpa)})   •   FT: ${teamTotals.ftm}/${teamTotals.fta} (${pct(teamTotals.ftm, teamTotals.fta)})`, pad + 18, pad + 52);
+
+    ctx.textAlign = "right";
+    ctx.font = "800 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#f97316";
+    ctx.fillText("STAT MAD REPORT", width - pad - 18, pad + 38);
+
+    const tableTop = pad + headerH;
+    renderBoxScoreOnCanvas(ctx, pad, tableTop, width - pad * 2);
+
+    const bottomTop = tableTop + tableH + 34;
+    renderShotChartOnCanvas(ctx, pad, bottomTop, courtW);
+
+    const summaryX = pad + courtW + 24;
+    const summaryW = width - pad - summaryX;
+    const summaryH = Math.round(470 * (courtW / 500)) + 58;
+    drawRoundedRect(ctx, summaryX, bottomTop, summaryW, summaryH, 10, "#1e293b", "#334155");
+
+    ctx.textAlign = "left";
+    ctx.font = "800 16px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText("Team Summary & Film Notes", summaryX + 18, bottomTop + 28);
+
+    const lines = [
+      `• Total Rebounds: ${teamTotals.reb} (${teamTotals.oreb} OREB, ${teamTotals.dreb} DREB)`,
+      `• Assists: ${teamTotals.ast}   |   Steals: ${teamTotals.stl}   |   Blocks: ${teamTotals.blk}`,
+      `• Turnovers: ${teamTotals.to}   |   Personal Fouls: ${teamTotals.pf}`,
+      `• Team Efficiency Rating: ${teamTotals.eff}`
+    ];
+
+    ctx.font = "600 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#cbd5e1";
+    lines.forEach((line, i) => {
+      ctx.fillText(line, summaryX + 18, bottomTop + 58 + i * 26);
+    });
+
+    const notes = state.events.filter(e => e.type === "NOTE");
+    ctx.font = "800 14px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#facc15";
+    ctx.fillText("Film Notes:", summaryX + 18, bottomTop + 176);
+
+    ctx.font = "500 12.5px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#e2e8f0";
+    if (notes.length === 0) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("No film notes logged for this game.", summaryX + 18, bottomTop + 200);
+    } else {
+      notes.slice(0, 9).forEach((n, i) => {
+        const txt = `[${n.period}] ${n.text}`;
+        ctx.fillText(txt.length > 74 ? txt.slice(0, 71) + "..." : txt, summaryX + 18, bottomTop + 200 + i * 24);
+      });
+    }
+
+    const safeTeam = state.team.name.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    downloadCanvasAsJpeg(canvas, `${safeTeam}_game_report_${state.date}.jpg`);
+    showToast("Full Game Report JPEG downloaded!");
+  }
+
+  /* Season Report JPEG Export */
+  function exportSeasonReportJpeg() {
+    const data = computeSeasonData();
+    if (data.gamesCount === 0) {
+      showToast("No games in this season view to export.");
+      return;
+    }
+
+    const isAvg = seasonMode === "AVG";
+    const sortedPlayers = [...data.playersList].sort((a, b) => b.pts - a.pts);
+
+    const pad = 28;
+    const width = 1220;
+    const headerH = 92;
+    const rowH = 34;
+    const tableHeaderH = 38;
+    const tableH = tableHeaderH + (sortedPlayers.length + 1) * rowH;
+    const courtW = 420;
+    const courtSectionH = Math.round(470 * (courtW / 500)) + 90;
+    const height = pad * 2 + headerH + tableH + 34 + courtSectionH;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, width, height);
+
+    const gpDiv = data.gamesCount || 1;
+    const recordText = data.ties > 0 ? `${data.wins}-${data.losses}-${data.ties}` : `${data.wins}-${data.losses}`;
+    const teamPpg = (data.totalTeamPts / gpDiv).toFixed(1);
+    const oppPpg = (data.totalOppPts / gpDiv).toFixed(1);
+
+    drawRoundedRect(ctx, pad, pad, width - pad * 2, 72, 10, "#1e293b", "#334155");
+    ctx.textAlign = "left";
+    ctx.font = "800 22px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${data.teamLabel} — Season Report (${isAvg ? "Per-Game Averages" : "Season Totals"})`, pad + 18, pad + 30);
+
+    ctx.font = "600 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`Record: ${recordText} (${data.gamesCount} GP)   •   Team PPG: ${teamPpg}   •   Opp PPG: ${oppPpg}   •   Season FG: ${data.totalFgm}/${data.totalFga} (${pct(data.totalFgm, data.totalFga)})`, pad + 18, pad + 54);
+
+    ctx.textAlign = "right";
+    ctx.font = "800 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#a855f7";
+    ctx.fillText("STAT MAD SEASON", width - pad - 18, pad + 40);
+
+    // Season Table
+    const tableTop = pad + headerH;
+    const tableW = width - pad * 2;
+    drawRoundedRect(ctx, pad, tableTop, tableW, tableH, 10, "#1e293b", "#334155");
+
+    const cols = [
+      { label: "#", w: 0.05, align: "center" },
+      { label: "PLAYER", w: 0.23, align: "left" },
+      { label: "GP", w: 0.05, align: "center" },
+      { label: isAvg ? "PPG" : "PTS", w: 0.07, align: "center" },
+      { label: "FG%", w: 0.09, align: "center" },
+      { label: "3P%", w: 0.06, align: "center" },
+      { label: "FT%", w: 0.06, align: "center" },
+      { label: isAvg ? "RPG" : "REB", w: 0.065, align: "center" },
+      { label: isAvg ? "APG" : "AST", w: 0.065, align: "center" },
+      { label: isAvg ? "SPG" : "STL", w: 0.06, align: "center" },
+      { label: isAvg ? "BPG" : "BLK", w: 0.06, align: "center" },
+      { label: isAvg ? "TOPG" : "TO", w: 0.05, align: "center" },
+      { label: "+/-", w: 0.045, align: "center" },
+      { label: isAvg ? "EFF/G" : "EFF", w: 0.045, align: "center" }
+    ];
+
+    ctx.fillStyle = "#162033";
+    ctx.fillRect(pad + 1, tableTop + 1, tableW - 2, tableHeaderH);
+    ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.textBaseline = "middle";
+
+    let cx = pad;
+    cols.forEach(c => {
+      const cw = c.w * tableW;
+      ctx.textAlign = c.align;
+      const tx = c.align === "left" ? cx + 10 : cx + cw / 2;
+      ctx.fillText(c.label, tx, tableTop + tableHeaderH / 2);
+      cx += cw;
+    });
+
+    sortedPlayers.forEach((p, idx) => {
+      const ry = tableTop + tableHeaderH + idx * rowH;
+      if (idx % 2 === 1) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+        ctx.fillRect(pad + 1, ry, tableW - 2, rowH);
+      }
+      ctx.strokeStyle = "rgba(51, 65, 85, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(pad, ry);
+      ctx.lineTo(pad + tableW, ry);
+      ctx.stroke();
+
+      const pmText = p.pm > 0 ? `+${p.pm}` : `${p.pm}`;
+      const vals = [
+        p.num || "-",
+        p.name,
+        String(p.gp),
+        isAvg ? p.ppg.toFixed(1) : String(p.pts),
+        `${pct(p.fgm, p.fga)} (${p.fgm}/${p.fga})`,
+        pct(p.tpm, p.tpa),
+        pct(p.ftm, p.fta),
+        isAvg ? p.rpg.toFixed(1) : String(p.reb),
+        isAvg ? p.apg.toFixed(1) : String(p.ast),
+        isAvg ? p.spg.toFixed(1) : String(p.stl),
+        isAvg ? p.bpg.toFixed(1) : String(p.blk),
+        isAvg ? p.topg.toFixed(1) : String(p.to),
+        pmText,
+        isAvg ? p.effpg.toFixed(1) : String(p.eff)
+      ];
+
+      let colX = pad;
+      vals.forEach((v, ci) => {
+        const cw = cols[ci].w * tableW;
+        ctx.textAlign = cols[ci].align;
+        ctx.font = (ci === 1 || ci === 3 || ci === 7)
+          ? "700 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+          : "500 12px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+
+        if (ci === 12) {
+          ctx.fillStyle = p.pm > 0 ? "#4ade80" : (p.pm < 0 ? "#f87171" : "#94a3b8");
+        } else if (ci === 3) {
+          ctx.fillStyle = "#ffffff";
+        } else {
+          ctx.fillStyle = "#e2e8f0";
+        }
+        const tx = cols[ci].align === "left" ? colX + 10 : colX + cw / 2;
+        ctx.fillText(v, tx, ry + rowH / 2);
+        colX += cw;
+      });
+    });
+
+    // Season Totals Footer on Canvas
+    const tot = data.playersList.reduce((acc, p) => {
+      acc.pts += p.pts; acc.fgm += p.fgm; acc.fga += p.fga;
+      acc.tpm += p.tpm; acc.tpa += p.tpa; acc.ftm += p.ftm; acc.fta += p.fta;
+      acc.reb += p.reb; acc.ast += p.ast; acc.stl += p.stl;
+      acc.blk += p.blk; acc.to += p.to; acc.eff += p.eff;
+      return acc;
+    }, { pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, eff: 0 });
+
+    const ty = tableTop + tableHeaderH + sortedPlayers.length * rowH;
+    ctx.fillStyle = "#162033";
+    ctx.fillRect(pad + 1, ty, tableW - 2, rowH - 1);
+    const totVals = [
+      "",
+      `TEAM SEASON ${isAvg ? "AVG" : "TOTALS"}`,
+      String(data.gamesCount),
+      isAvg ? (tot.pts / gpDiv).toFixed(1) : String(tot.pts),
+      `${pct(tot.fgm, tot.fga)} (${tot.fgm}/${tot.fga})`,
+      pct(tot.tpm, tot.tpa),
+      pct(tot.ftm, tot.fta),
+      isAvg ? (tot.reb / gpDiv).toFixed(1) : String(tot.reb),
+      isAvg ? (tot.ast / gpDiv).toFixed(1) : String(tot.ast),
+      isAvg ? (tot.stl / gpDiv).toFixed(1) : String(tot.stl),
+      isAvg ? (tot.blk / gpDiv).toFixed(1) : String(tot.blk),
+      isAvg ? (tot.to / gpDiv).toFixed(1) : String(tot.to),
+      "—",
+      isAvg ? (tot.eff / gpDiv).toFixed(1) : String(tot.eff)
+    ];
+
+    let tColX = pad;
+    ctx.font = "800 12.5px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    totVals.forEach((v, ci) => {
+      const cw = cols[ci].w * tableW;
+      ctx.textAlign = cols[ci].align;
+      const tx = cols[ci].align === "left" ? tColX + 10 : tColX + cw / 2;
+      ctx.fillText(v, tx, ty + rowH / 2);
+      tColX += cw;
+    });
+
+    // Combined Season Shot Chart on Bottom Left
+    const bottomTop = tableTop + tableH + 34;
+    const shotPlayerVal = document.getElementById("seasonShotPlayerFilter").value;
+    const shotPlayerLabel = document.getElementById("seasonShotPlayerFilter").selectedOptions[0]?.textContent || "All Players";
+    renderShotChartOnCanvas(
+      ctx,
+      pad,
+      bottomTop,
+      courtW,
+      data.combinedEvents,
+      shotPlayerVal,
+      `Combined Season Shot Chart — ${shotPlayerLabel}`
+    );
+
+    // Season Leaders Card on Bottom Right
+    const summaryX = pad + courtW + 24;
+    const summaryW = width - pad - summaryX;
+    const summaryH = Math.round(470 * (courtW / 500)) + 58;
+    drawRoundedRect(ctx, summaryX, bottomTop, summaryW, summaryH, 10, "#1e293b", "#334155");
+
+    ctx.textAlign = "left";
+    ctx.font = "800 16px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText("Season Leaders", summaryX + 18, bottomTop + 28);
+
+    const byPpg = [...sortedPlayers].sort((a, b) => b.ppg - a.ppg)[0];
+    const byRpg = [...sortedPlayers].sort((a, b) => b.rpg - a.rpg)[0];
+    const byApg = [...sortedPlayers].sort((a, b) => b.apg - a.apg)[0];
+    const bySpg = [...sortedPlayers].sort((a, b) => b.spg - a.spg)[0];
+    const byEff = [...sortedPlayers].sort((a, b) => b.effpg - a.effpg)[0];
+
+    const leaderLines = [
+      byPpg ? `• Scoring Leader: #${byPpg.num} ${byPpg.name} — ${byPpg.ppg.toFixed(1)} PPG (${byPpg.pts} total)` : "",
+      byRpg ? `• Rebounding Leader: #${byRpg.num} ${byRpg.name} — ${byRpg.rpg.toFixed(1)} RPG (${byRpg.reb} total)` : "",
+      byApg ? `• Assists Leader: #${byApg.num} ${byApg.name} — ${byApg.apg.toFixed(1)} APG (${byApg.ast} total)` : "",
+      bySpg ? `• Steals Leader: #${bySpg.num} ${bySpg.name} — ${bySpg.spg.toFixed(1)} SPG (${bySpg.stl} total)` : "",
+      byEff ? `• Efficiency Leader: #${byEff.num} ${byEff.name} — ${byEff.effpg.toFixed(1)} EFF/G` : ""
+    ].filter(Boolean);
+
+    ctx.font = "600 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+    ctx.fillStyle = "#cbd5e1";
+    leaderLines.forEach((line, i) => {
+      ctx.fillText(line, summaryX + 18, bottomTop + 62 + i * 32);
+    });
+
+    const safeTeam = data.teamLabel.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    downloadCanvasAsJpeg(canvas, `${safeTeam}_season_report.jpg`);
+    showToast("Season Report JPEG downloaded!");
+  }
+
+  /* CSV Export */
+  function exportCsv() {
+    const { statsMap, teamTotals } = computeGameStats();
+    const lines = [
+      [`"Team: ${state.team.name}"`, `"Opponent: ${state.oppName}"`, `"Score: ${teamTotals.pts}-${state.oppScore}"`, `"Date: ${state.date}"`].join(","),
+      ["#", "Player", "PTS", "FGM", "FGA", "FG%", "3PM", "3PA", "3P%", "FTM", "FTA", "FT%", "OREB", "DREB", "REB", "AST", "STL", "BLK", "TO", "PF", "+/-", "EFF"].join(",")
+    ];
+
+    state.team.players.forEach(p => {
+      const s = statsMap[p.id];
+      lines.push([
+        `"${p.num || ""}"`,
+        `"${p.name}"`,
+        s.pts, s.fgm, s.fga, pct(s.fgm, s.fga),
+        s.tpm, s.tpa, pct(s.tpm, s.tpa),
+        s.ftm, s.fta, pct(s.ftm, s.fta),
+        s.oreb, s.dreb, s.reb, s.ast, s.stl, s.blk, s.to, s.pf, s.pm, s.eff
+      ].join(","));
+    });
+
+    lines.push([
+      "", `"TEAM TOTALS"`,
+      teamTotals.pts, teamTotals.fgm, teamTotals.fga, pct(teamTotals.fgm, teamTotals.fga),
+      teamTotals.tpm, teamTotals.tpa, pct(teamTotals.tpm, teamTotals.tpa),
+      teamTotals.ftm, teamTotals.fta, pct(teamTotals.ftm, teamTotals.fta),
+      teamTotals.oreb, teamTotals.dreb, teamTotals.reb, teamTotals.ast,
+      teamTotals.stl, teamTotals.blk, teamTotals.to, teamTotals.pf, "", teamTotals.eff
+    ].join(","));
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${state.team.name.replace(/\s+/g, "_")}_vs_${state.oppName.replace(/\s+/g, "_")}_${state.date}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("CSV Box Score downloaded!");
+  }
+
+  /* JSON Backup & Restore */
+  function backupAllDataJson() {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      currentGame: state,
+      savedTeams: getSavedTeams(),
+      gameHistory: getGameHistory()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `stat_mad_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Backup JSON file downloaded!");
+  }
+
+  function handleRestoreFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (!parsed || !parsed.currentGame || !parsed.currentGame.team) {
+          showToast("Invalid backup file format.");
+          return;
+        }
+        state = parsed.currentGame;
+        saveState();
+        if (Array.isArray(parsed.savedTeams)) setSavedTeams(parsed.savedTeams);
+        if (Array.isArray(parsed.gameHistory)) setGameHistory(parsed.gameHistory);
+        renderAll();
+        showToast("Backup restored successfully!");
+      } catch (err) {
+        showToast("Could not read JSON backup file.");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  /* Saved Teams Management */
+  function saveCurrentTeamRoster(customName) {
+    const name = (customName || state.team.name || "My Team").trim();
+    const list = getSavedTeams();
+    const rosterCopy = state.team.players.map((p, idx) => ({
+      num: p.num,
+      name: p.name,
+      starter: idx < 5
+    }));
+
+    const existingIdx = list.findIndex(t => t.name.toLowerCase() === name.toLowerCase());
+    const entry = { id: uid(), name, players: rosterCopy, updatedAt: new Date().toLocaleDateString() };
+
+    if (existingIdx >= 0) {
+      list[existingIdx] = entry;
+    } else {
+      list.unshift(entry);
+    }
+
+    setSavedTeams(list);
+    renderSavedTeamsModal();
+    showToast(`Saved roster "${name}"!`);
+  }
+
+  function renderSavedTeamsModal() {
+    const container = document.getElementById("savedTeamsList");
+    const list = getSavedTeams();
+    document.getElementById("saveTeamNameInput").value = state.team.name;
+
+    if (list.length === 0) {
+      container.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; padding:12px; text-align:center;">No saved rosters yet. Save your current team above.</div>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    list.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "saved-item";
+      div.innerHTML = `
+        <div>
+          <strong>${escapeHtml(item.name)}</strong>
+          <div style="font-size:0.75rem; color:var(--muted);">${item.players.length} players • Updated ${escapeHtml(item.updatedAt || "")}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-primary btn-sm" data-act="load">Load Roster</button>
+          <button class="btn btn-danger btn-sm" data-act="del">✕</button>
+        </div>
+      `;
+
+      div.querySelector('[data-act="load"]').addEventListener("click", () => {
+        openConfirmModal({
+          title: "Load Team Roster",
+          message: `Load "${item.name}" for a fresh game review? (Current unsaved game stats will be cleared.)`,
+          okLabel: "Load Roster",
+          okClass: "btn-primary"
+        }).then(({ confirmed }) => {
+          if (!confirmed) return;
+          const newPlayers = item.players.map((p, idx) => ({
+            id: uid(),
+            num: p.num,
+            name: p.name,
+            onCourt: p.starter !== undefined ? p.starter : idx < 5
+          }));
+          state = {
+            team: { name: item.name, players: newPlayers },
+            oppName: "Opponent",
+            oppScore: 0,
+            period: "Q1",
+            date: new Date().toISOString().slice(0, 10),
+            activePlayerId: newPlayers[0] ? newPlayers[0].id : null,
+            events: []
+          };
+          saveState();
+          renderAll();
+          document.getElementById("teamsModal").classList.remove("open");
+          showToast(`Loaded "${item.name}"`);
+        });
+      });
+
+      div.querySelector('[data-act="del"]').addEventListener("click", () => {
+        setSavedTeams(getSavedTeams().filter(t => t.id !== item.id));
+        renderSavedTeamsModal();
+      });
+
+      container.appendChild(div);
+    });
+  }
+
+  /* Game History Management */
+  function archiveCurrentGame() {
+    const { teamTotals } = computeGameStats();
+    const list = getGameHistory();
+    list.unshift({
+      id: uid(),
+      savedAt: new Date().toLocaleString(),
+      date: state.date,
+      summary: `${state.team.name} ${teamTotals.pts} vs ${state.oppName} ${state.oppScore}`,
+      snapshot: JSON.parse(JSON.stringify(state))
+    });
+    setGameHistory(list);
+    renderHistoryModal();
+    showToast("Game saved to History!");
+  }
+
+  function renderHistoryModal() {
+    const container = document.getElementById("historyList");
+    const list = getGameHistory();
+
+    if (list.length === 0) {
+      container.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; padding:12px; text-align:center;">No saved games yet. Click "+ Save Current Game" to archive this review.</div>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    list.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "saved-item";
+      div.innerHTML = `
+        <div>
+          <strong>${escapeHtml(item.summary)}</strong>
+          <div style="font-size:0.75rem; color:var(--muted);">Game Date: ${escapeHtml(item.date)} • Archived ${escapeHtml(item.savedAt)}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-primary btn-sm" data-act="open">Open</button>
+          <button class="btn btn-danger btn-sm" data-act="del">✕</button>
+        </div>
+      `;
+
+      div.querySelector('[data-act="open"]').addEventListener("click", () => {
+        openConfirmModal({
+          title: "Open Saved Game",
+          message: `Open "${item.summary}"? This replaces your active workspace.`,
+          okLabel: "Open Game",
+          okClass: "btn-primary"
+        }).then(({ confirmed }) => {
+          if (!confirmed) return;
+          state = item.snapshot;
+          saveState();
+          renderAll();
+          document.getElementById("historyModal").classList.remove("open");
+          showToast("Loaded archived game");
+        });
+      });
+
+      div.querySelector('[data-act="del"]').addEventListener("click", () => {
+        setGameHistory(getGameHistory().filter(g => g.id !== item.id));
+        renderHistoryModal();
+      });
+
+      container.appendChild(div);
+    });
+  }
+
+  /* Start New Game Flow (Reliable on both Mobile & Desktop) */
+  function triggerNewGame() {
+    openConfirmModal({
+      title: "Start New Game",
+      message: "Clear all stats, shot markers, and play-by-play events while keeping your current team roster?",
+      okLabel: "Start New Game",
+      okClass: "btn-danger",
+      showCheckbox: state.events.length > 0 || state.oppScore > 0,
+      checkboxLabel: "Archive current game to History first",
+      checkboxDefault: true
+    }).then(({ confirmed, checked }) => {
+      if (!confirmed) return;
+      if (checked && (state.events.length > 0 || state.oppScore > 0)) {
+        archiveCurrentGame();
+      }
+      state.oppName = "Opponent";
+      state.oppScore = 0;
+      state.period = "Q1";
+      state.date = new Date().toISOString().slice(0, 10);
+      state.events = [];
+      saveState();
+      renderAll();
+      showToast("Started fresh game with current roster");
+    });
+  }
+
+  /* Bind Events */
+  document.getElementById("ourTeamName").addEventListener("input", (e) => {
+    state.team.name = e.target.value;
+    document.getElementById("boxScoreTitle").textContent = `${state.team.name} — Box Score`;
+    saveState();
+  });
+
+  document.getElementById("oppTeamName").addEventListener("input", (e) => {
+    state.oppName = e.target.value;
+    saveState();
+  });
+
+  document.getElementById("gameDate").addEventListener("change", (e) => {
+    state.date = e.target.value;
+    saveState();
+  });
+
+  document.querySelectorAll("#periodPills .period-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.period = btn.dataset.q;
+      saveState();
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll("[data-opp-pts]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      adjustOppScore(parseInt(btn.dataset.oppPts, 10));
+    });
+  });
+
+  document.querySelectorAll("#statButtonsGrid .stat-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      recordStat(btn.dataset.stat);
+    });
+  });
+
+  document.getElementById("addPlayerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const numInput = document.getElementById("newPlayerNum");
+    const nameInput = document.getElementById("newPlayerName");
+    const name = nameInput.value.trim();
+    if (!name) return;
+
+    const newP = {
+      id: uid(),
+      num: numInput.value.trim(),
+      name,
+      onCourt: getOnCourtIds().length < 5
+    };
+    state.team.players.push(newP);
+    if (!state.activePlayerId) state.activePlayerId = newP.id;
+
+    numInput.value = "";
+    nameInput.value = "";
+    saveState();
+    renderAll();
+    showToast(`Added #${newP.num || "-"} ${newP.name}`);
+  });
+
+  /* Interactive Court Clicks (Desktop + Mobile Touch) */
+  const courtSvg = document.getElementById("courtSvg");
+  let lastTouchTime = 0;
+
+  courtSvg.addEventListener("touchend", (e) => {
+    const activePlayer = getActivePlayer();
+    if (!activePlayer) {
+      showToast("Select a player before plotting a shot!");
+      return;
+    }
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      e.preventDefault();
+      lastTouchTime = Date.now();
+      const touch = e.changedTouches[0];
+      const coords = getSvgCoords(touch);
+      const { isThree } = classifyShot(coords.x, coords.y);
+      pendingShotCoords = coords;
+      document.getElementById("shotPromptTitle").textContent = `${isThree ? "3-Point" : "2-Point"} Shot — #${activePlayer.num || "-"} ${activePlayer.name}`;
+      document.getElementById("shotPromptDesc").textContent = "Did the shot go in?";
+      document.getElementById("shotPromptModal").classList.add("open");
+    }
+  }, { passive: false });
+
+  courtSvg.addEventListener("click", (e) => {
+    if (Date.now() - lastTouchTime < 500) return;
+    if (!getActivePlayer()) {
+      showToast("Select a player before plotting a shot!");
+      return;
+    }
+    const { x, y } = getSvgCoords(e);
+    handleCourtShot(x, y, !e.shiftKey);
+  });
+
+  courtSvg.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (!getActivePlayer()) {
+      showToast("Select a player before plotting a shot!");
+      return;
+    }
+    const { x, y } = getSvgCoords(e);
+    handleCourtShot(x, y, false);
+  });
+
+  document.getElementById("btnPromptMake").addEventListener("click", () => {
+    if (pendingShotCoords) {
+      handleCourtShot(pendingShotCoords.x, pendingShotCoords.y, true);
+      pendingShotCoords = null;
+    }
+    document.getElementById("shotPromptModal").classList.remove("open");
+  });
+
+  document.getElementById("btnPromptMiss").addEventListener("click", () => {
+    if (pendingShotCoords) {
+      handleCourtShot(pendingShotCoords.x, pendingShotCoords.y, false);
+      pendingShotCoords = null;
+    }
+    document.getElementById("shotPromptModal").classList.remove("open");
+  });
+
+  document.getElementById("closeShotPrompt").addEventListener("click", () => {
+    pendingShotCoords = null;
+    document.getElementById("shotPromptModal").classList.remove("open");
+  });
+
+  document.getElementById("shotFilterSelect").addEventListener("change", () => {
+    renderShotChart(state.events, "shotFilterSelect", "shotMarkersLayer", "zonePaint", "zoneMid", "zoneThree");
+  });
+
+  document.getElementById("filmNoteForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("filmNoteInput");
+    const text = input.value.trim();
+    if (!text) return;
+    state.events.push({
+      id: uid(),
+      period: state.period,
+      type: "NOTE",
+      text
+    });
+    input.value = "";
+    saveState();
+    renderAll();
+  });
+
+  /* Undo */
+  function undoLastEvent() {
+    if (state.events.length === 0) return;
+    const removed = state.events.pop();
+    if (removed && removed.type === "OPP_PTS") {
+      state.oppScore = Math.max(0, state.oppScore - (removed.pts || 0));
+    }
+    saveState();
+    renderAll();
+    showToast("Undid last action");
+  }
+
+  document.getElementById("btnUndo").addEventListener("click", undoLastEvent);
+
+  /* Mobile More Menu Toggle */
+  const mobileDropdown = document.getElementById("mobileDropdown");
+  document.getElementById("btnMobileMenu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    mobileDropdown.classList.toggle("open");
+  });
+
+  document.addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+  });
+
+  /* Season Modal Bindings */
+  document.getElementById("btnSeason").addEventListener("click", () => {
+    renderSeasonModal();
+    document.getElementById("seasonModal").classList.add("open");
+  });
+
+  document.getElementById("closeSeasonModal").addEventListener("click", () => {
+    document.getElementById("seasonModal").classList.remove("open");
+  });
+
+  document.getElementById("seasonTeamFilter").addEventListener("change", renderSeasonModal);
+  document.getElementById("seasonIncludeLive").addEventListener("change", renderSeasonModal);
+
+  document.getElementById("btnSeasonAvg").addEventListener("click", () => {
+    seasonMode = "AVG";
+    document.getElementById("btnSeasonAvg").classList.add("active");
+    document.getElementById("btnSeasonTot").classList.remove("active");
+    renderSeasonModal();
+  });
+
+  document.getElementById("btnSeasonTot").addEventListener("click", () => {
+    seasonMode = "TOT";
+    document.getElementById("btnSeasonTot").classList.add("active");
+    document.getElementById("btnSeasonAvg").classList.remove("active");
+    renderSeasonModal();
+  });
+
+  document.getElementById("seasonShotPlayerFilter").addEventListener("change", () => {
+    const data = computeSeasonData();
+    renderShotChart(
+      data.combinedEvents,
+      null,
+      "seasonShotMarkersLayer",
+      "seasonZonePaint",
+      "seasonZoneMid",
+      "seasonZoneThree",
+      document.getElementById("seasonShotPlayerFilter").value
+    );
+  });
+
+  document.getElementById("btnDownloadSeasonJpeg").addEventListener("click", exportSeasonReportJpeg);
+
+  /* JPEG & CSV Export Buttons */
+  document.getElementById("btnDownloadBoxJpeg").addEventListener("click", exportBoxScoreJpeg);
+  document.getElementById("btnDownloadCourtJpeg").addEventListener("click", exportShotChartJpeg);
+  document.getElementById("btnDownloadAllJpeg").addEventListener("click", exportFullReportJpeg);
+
+  document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
+  document.getElementById("mBtnExportCsv").addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+    exportCsv();
+  });
+
+  /* Backup & Restore Buttons */
+  document.getElementById("btnBackupJson").addEventListener("click", backupAllDataJson);
+  document.getElementById("mBtnBackupJson").addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+    backupAllDataJson();
+  });
+
+  document.getElementById("btnRestoreJson").addEventListener("click", () => {
+    document.getElementById("restoreFileInput").click();
+  });
+  document.getElementById("mBtnRestoreJson").addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+    document.getElementById("restoreFileInput").click();
+  });
+  document.getElementById("restoreFileInput").addEventListener("change", handleRestoreFile);
+
+  /* Saved Teams Modals */
+  document.getElementById("btnQuickSaveTeam").addEventListener("click", () => saveCurrentTeamRoster());
+
+  document.getElementById("btnTeams").addEventListener("click", () => {
+    renderSavedTeamsModal();
+    document.getElementById("teamsModal").classList.add("open");
+  });
+  document.getElementById("mBtnTeams").addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+    renderSavedTeamsModal();
+    document.getElementById("teamsModal").classList.add("open");
+  });
+
+  document.getElementById("closeTeamsModal").addEventListener("click", () => {
+    document.getElementById("teamsModal").classList.remove("open");
+  });
+
+  document.getElementById("btnSaveCurrentTeam").addEventListener("click", () => {
+    saveCurrentTeamRoster(document.getElementById("saveTeamNameInput").value);
+  });
+
+  /* History Modals */
+  document.getElementById("btnHistory").addEventListener("click", () => {
+    renderHistoryModal();
+    document.getElementById("historyModal").classList.add("open");
+  });
+  document.getElementById("mBtnHistory").addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+    renderHistoryModal();
+    document.getElementById("historyModal").classList.add("open");
+  });
+
+  document.getElementById("closeHistoryModal").addEventListener("click", () => {
+    document.getElementById("historyModal").classList.remove("open");
+  });
+
+  document.getElementById("btnArchiveCurrentGame").addEventListener("click", archiveCurrentGame);
+
+  /* New Game Buttons */
+  document.getElementById("btnResetGame").addEventListener("click", triggerNewGame);
+  document.getElementById("mBtnResetGame").addEventListener("click", () => {
+    mobileDropdown.classList.remove("open");
+    triggerNewGame();
+  });
+
+  /* Keyboard Shortcuts for Desktop Video Review */
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      undoLastEvent();
+      return;
+    }
+
+    const keyMap = {
+      "1": "FTM",
+      "q": "FTA_MISS",
+      "2": "2PM",
+      "w": "2PA_MISS",
+      "3": "3PM",
+      "e": "3PA_MISS",
+      "o": "OREB",
+      "d": "DREB",
+      "a": "AST",
+      "s": "STL",
+      "b": "BLK",
+      "t": "TO",
+      "f": "PF"
+    };
+
+    const k = e.key.toLowerCase();
+    if (keyMap[k]) {
+      e.preventDefault();
+      recordStat(keyMap[k]);
+    }
+  });
+
+  /* Initial Render */
+  renderAll();
+})();
+</script>
+</body>
+</html>
