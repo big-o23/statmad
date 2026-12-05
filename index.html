@@ -198,28 +198,28 @@
     </div>
 
     <!-- Bottom Row: Compact Scoreboard & Video Timestamp (Mobile-First No-Overflow) -->
-    <div class="max-w-[1600px] mx-auto px-1.5 sm:px-4 py-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:flex items-center justify-between gap-1 sm:gap-2">
+    <div class="max-w-[1600px] mx-auto px-1.5 sm:px-4 py-1.5 grid grid-cols-[minmax(0,1.22fr)_auto_minmax(0,1fr)] sm:flex items-stretch sm:items-center justify-between gap-1.5 sm:gap-2">
       <!-- Tracked Team Score & Fouls -->
-      <div class="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-xl px-1.5 sm:px-2.5 py-1 min-w-0">
-        <div class="flex items-center gap-1 min-w-0">
+      <div class="h-full self-stretch flex items-stretch justify-between sm:justify-start gap-1 sm:gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-xl px-1.5 sm:px-2.5 py-1.5 sm:py-1 min-w-0">
+        <div class="flex items-stretch gap-1.5 min-w-0 flex-1">
           <input type="color" id="team-color" value="#f59e0b" onchange="updateTeamMeta()" title="Team Color"
-                 class="w-3 sm:w-3.5 h-6 rounded cursor-pointer bg-transparent border-0 p-0 shrink-0" />
-          <div class="flex flex-col min-w-0">
+                 class="w-3 sm:w-3.5 h-full min-h-[24px] sm:h-6 self-stretch sm:self-center rounded cursor-pointer bg-transparent border-0 p-0 shrink-0" />
+          <div class="flex flex-col justify-between min-w-0 flex-1 py-0.5 sm:py-0">
             <input type="text" id="team-name" value="MY TEAM" onchange="updateTeamMeta()"
-                   class="bg-transparent font-extrabold text-[11px] sm:text-sm tracking-wide uppercase text-white focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-0.5 w-full max-w-[76px] sm:max-w-[115px] truncate" />
-            <div class="flex items-center gap-1 text-[9px] sm:text-[10px] text-slate-400">
-              <span>PF:<strong id="team-fouls" class="text-slate-200">0</strong></span>
-              <span id="team-bonus" class="hidden px-1 rounded bg-amber-500/20 text-amber-300 font-bold text-[8px] sm:text-[9px]">BONUS</span>
-              <input type="date" id="header-game-date" onchange="updateGameDateFromHeader(this.value)" title="Date of Game"
-                     class="bg-slate-900/90 border border-slate-700/80 rounded px-1 py-0 text-[9px] sm:text-[10px] font-mono text-amber-300 focus:outline-none focus:border-amber-500 [color-scheme:dark] max-w-[94px] sm:max-w-none" />
+                   class="bg-transparent font-extrabold text-[11px] sm:text-sm tracking-wide uppercase text-white focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-0.5 w-full max-w-[128px] sm:max-w-[115px] truncate leading-tight" />
+            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9px] sm:text-[10px] text-slate-400 leading-tight mt-0.5">
+              <span class="shrink-0">PF:<strong id="team-fouls" class="text-slate-200">0</strong></span>
+              <span id="team-bonus" class="hidden px-1 rounded bg-amber-500/20 text-amber-300 font-bold text-[8px] sm:text-[9px] shrink-0">BONUS</span>
+              <input type="date" id="game-date-input" onchange="updateGameDateFromInput(this.value)" title="Date of Game"
+                     class="bg-slate-900/90 border border-slate-700/80 rounded px-1 py-0.5 text-[9px] sm:text-[10px] font-semibold text-amber-200 focus:outline-none focus:border-amber-500 [color-scheme:dark] max-w-[98px] sm:max-w-[112px] shrink-0" />
             </div>
           </div>
         </div>
-        <div id="team-score" class="text-lg sm:text-3xl font-black tabular-nums text-amber-400 pl-0.5 shrink-0">0</div>
+        <div id="team-score" class="flex items-center justify-center text-2xl sm:text-3xl font-black tabular-nums text-amber-400 pl-1 pr-0.5 shrink-0 leading-none">0</div>
       </div>
 
       <!-- Center: Period & Video Time -->
-      <div class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl px-1.5 sm:px-2.5 py-1 shrink-0">
+      <div class="h-full self-stretch flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl px-1.5 sm:px-2.5 py-1.5 sm:py-1 shrink-0">
         <div class="flex items-center gap-0.5">
           <button type="button" onclick="prevPeriod()" class="px-1 py-0.2 hover:bg-slate-800 rounded text-slate-400 hover:text-white text-[10px]">◀</button>
           <span id="period-display" class="font-extrabold text-[11px] sm:text-xs text-amber-400 px-0.5">Q1</span>
