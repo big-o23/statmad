@@ -21,7 +21,7 @@
     }
   </script>
   <style>
-- {
+    * {
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
@@ -108,6 +108,14 @@
           <span>New Game</span>
         </button>
 
+        <button type="button" onclick="openSeasonModal()" title="View Combined Season Stats & Player Shot Charts"
+                class="hidden sm:flex px-2 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-300 text-[11px] font-bold items-center gap-1 transition">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span>Season</span>
+        </button>
+
         <button type="button" onclick="openGameHistoryModal()" title="View & Restore Past Games"
                 class="hidden sm:flex px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold items-center gap-1 transition">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -157,10 +165,14 @@
           </button>
 
           <div id="mobile-game-menu-dropdown"
-               class="hidden absolute right-0 top-full mt-1.5 w-48 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 z-50 space-y-1">
+               class="hidden absolute right-0 top-full mt-1.5 w-52 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 z-50 space-y-1">
             <button type="button" onclick="closeMobileGameMenu(); openNewGameModal();"
                     class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-amber-300 text-xs font-extrabold flex items-center gap-2">
               <span>＋</span><span>New Game</span>
+            </button>
+            <button type="button" onclick="closeMobileGameMenu(); openSeasonModal();"
+                    class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-violet-300 text-xs font-extrabold flex items-center gap-2">
+              <span>📈</span><span>Season Stats &amp; Charts</span>
             </button>
             <button type="button" onclick="closeMobileGameMenu(); openGameHistoryModal();"
                     class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-indigo-300 text-xs font-bold flex items-center justify-between">
@@ -204,7 +216,7 @@
         <div id="team-score" class="text-lg sm:text-3xl font-black tabular-nums text-amber-400 pl-0.5 shrink-0">0</div>
       </div>
 
-      <!-- Center: Period & Video Time -->
+      <!-- Center: Period, Video Time & Active Game Date Pill -->
       <div class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl px-1.5 sm:px-2.5 py-1 shrink-0">
         <div class="flex items-center gap-0.5">
           <button type="button" onclick="prevPeriod()" class="px-1 py-0.2 hover:bg-slate-800 rounded text-slate-400 hover:text-white text-[10px]">◀</button>
@@ -221,6 +233,8 @@
           <button type="button" onclick="stepVideoTime(10)" title="+10s Video Time"
                   class="hidden sm:inline-block px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-bold text-slate-300">+10s</button>
         </div>
+        <input type="date" id="header-game-date-input" onchange="updateHeaderGameDate(this.value)" title="Date of Game"
+               class="hidden md:block bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] font-bold text-slate-300 focus:outline-none focus:border-amber-500 [color-scheme:dark]" />
       </div>
 
       <!-- Opponent Score Quick Counter -->
@@ -556,11 +570,11 @@
               <div class="h-full max-h-[340px] lg:max-h-[320px] aspect-[500/470] max-w-full bg-slate-950 border border-slate-800 rounded-2xl p-1.5 shadow-inner flex items-center justify-center">
                 <svg id="half-court-svg" viewBox="0 0 500 470" onclick="handleCourtClick(event)"
                    class="w-full h-full object-contain cursor-crosshair rounded-xl select-none">
-                <rect x="0" y="0" width="500" height="470" fill="#1e293b" />
-                <rect x="10" y="10" width="480" height="450" fill="none" stroke="#64748b" stroke-width="3" />
-                <path d="M 40 10 L 40 90 A 210 210 0 0 0 460 90 L 460 10" fill="none" stroke="#94a3b8" stroke-width="3" />
-                <rect x="170" y="10" width="160" height="190" fill="rgba(245, 158, 11, 0.08)" stroke="#94a3b8" stroke-width="3" />
-                <circle cx="250" cy="200" r="60" fill="none" stroke="#94a3b8" stroke-width="3" />
+                  <rect x="0" y="0" width="500" height="470" fill="#1e293b" />
+                  <rect x="10" y="10" width="480" height="450" fill="none" stroke="#64748b" stroke-width="3" />
+                  <path d="M 40 10 L 40 90 A 210 210 0 0 0 460 90 L 460 10" fill="none" stroke="#94a3b8" stroke-width="3" />
+                  <rect x="170" y="10" width="160" height="190" fill="rgba(245, 158, 11, 0.08)" stroke="#94a3b8" stroke-width="3" />
+                  <circle cx="250" cy="200" r="60" fill="none" stroke="#94a3b8" stroke-width="3" />
                   <path d="M 190 200 A 60 60 0 0 1 310 200" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8" />
                   <path d="M 210 52 A 40 40 0 0 0 290 52" fill="none" stroke="#64748b" stroke-width="2" />
                   <line x1="220" y1="40" x2="280" y2="40" stroke="#e2e8f0" stroke-width="4" />
@@ -707,14 +721,14 @@
     <button type="button" id="toast-undo-btn" onclick="undoLastAction()" class="ml-1 text-amber-400 hover:underline font-bold">Undo</button>
   </div>
 
-  <!-- NEW GAME MODAL (PROMPTS FOR OPPOSITION NAME & DATE) -->
+  <!-- NEW GAME MODAL (PROMPTS FOR OPPOSITION NAME & DATE OF GAME) -->
   <div id="new-game-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
         <h3 class="text-base font-extrabold text-white">Start New Game</h3>
         <button type="button" onclick="closeModal('new-game-modal')" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-      <p class="text-xs text-slate-400 mb-3">Enter the opposition's team name and game date to start a fresh stat sheet with your current roster (<strong id="new-game-my-team" class="text-amber-400">MY TEAM</strong>).</p>
+      <p class="text-xs text-slate-400 mb-3">Enter the opposition's team name and date of game to start a fresh stat sheet with your current roster (<strong id="new-game-my-team" class="text-amber-400">MY TEAM</strong>).</p>
       <form onsubmit="handleStartNewGame(event)" class="space-y-3">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Opposition Team Name</label>
@@ -722,7 +736,7 @@
                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
         </div>
         <div>
-          <label for="new-game-date-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date of Game</label>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date of Game</label>
           <input type="date" id="new-game-date-input" required
                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-500 [color-scheme:dark]" />
         </div>
@@ -735,6 +749,200 @@
           <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Start Game</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- SEASON STATS & COMBINED PLAYER SHOT CHARTS MODAL -->
+  <div id="season-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-2 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full p-3.5 sm:p-5 shadow-2xl flex flex-col max-h-[92vh]">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-violet-500/20 border border-violet-500/40 text-violet-300 text-[10px] font-extrabold uppercase tracking-wider">Season Analytics</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">Season Stats &amp; Player Shot Charts</h3>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Filter by team and season start/end dates to view combined totals, per-game averages &amp; player shot charts.</p>
+        </div>
+        <button type="button" onclick="closeModal('season-modal')" class="text-slate-400 hover:text-white text-lg px-2 py-1">✕</button>
+      </div>
+
+      <!-- Filter Controls Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 py-3 border-b border-slate-800 shrink-0">
+        <div class="lg:col-span-3">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Season Name</label>
+          <input type="text" id="season-name-input" placeholder="e.g., Summer 2026/27" oninput="onSeasonFilterChange()"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-violet-500" />
+        </div>
+
+        <div class="lg:col-span-3">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Team</label>
+          <select id="season-team-select" onchange="onSeasonFilterChange()"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-violet-500"></select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Start Date</label>
+          <input type="date" id="season-start-date" onchange="onSeasonFilterChange()"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-violet-500 [color-scheme:dark]" />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">End Date</label>
+          <input type="date" id="season-end-date" onchange="onSeasonFilterChange()"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-violet-500 [color-scheme:dark]" />
+        </div>
+
+        <div class="lg:col-span-2 flex flex-col justify-between">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Quick Range</label>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="setSeasonDatePreset('month')" class="flex-1 py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 transition">Month</button>
+            <button type="button" onclick="setSeasonDatePreset('90d')" class="flex-1 py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 transition">90d</button>
+            <button type="button" onclick="setSeasonDatePreset('all')" class="flex-1 py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 transition">All</button>
+          </div>
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="season-include-active-chk" checked onchange="onSeasonFilterChange()"
+                   class="rounded border-slate-700 bg-slate-950 text-violet-500 focus:ring-0" />
+            <span>Include current active game (if team &amp; date match)</span>
+          </label>
+
+          <div id="season-summary-pills" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- Scrollable Season Body: Combined Box Score + Interactive Player Shot Charts -->
+      <div id="season-modal-body" class="flex-1 overflow-y-auto py-3 space-y-4 pr-1 min-h-0">
+        <!-- Included Games Strip -->
+        <div id="season-games-strip" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <!-- Combined Season Box Score Table -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-violet-300">Combined Season Box Score</h4>
+            <span id="season-box-subtitle" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs tabular-nums">
+              <thead>
+                <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2 px-2 sticky left-0 bg-slate-950 z-10">Player</th>
+                  <th class="py-2 px-2 text-right font-bold text-violet-300">GP</th>
+                  <th class="py-2 px-2 text-right font-extrabold text-white">PTS</th>
+                  <th class="py-2 px-2 text-right font-bold text-amber-300">PPG</th>
+                  <th class="py-2 px-2 text-right">1PT</th>
+                  <th class="py-2 px-2 text-right">2PT</th>
+                  <th class="py-2 px-2 text-right">3PT</th>
+                  <th class="py-2 px-2 text-right">TOT FG</th>
+                  <th class="py-2 px-2 text-right">FG%</th>
+                  <th class="py-2 px-2 text-right">OREB</th>
+                  <th class="py-2 px-2 text-right">DREB</th>
+                  <th class="py-2 px-2 text-right font-bold text-slate-200">REB</th>
+                  <th class="py-2 px-2 text-right text-slate-300">RPG</th>
+                  <th class="py-2 px-2 text-right">AST</th>
+                  <th class="py-2 px-2 text-right text-slate-300">APG</th>
+                  <th class="py-2 px-2 text-right">STL</th>
+                  <th class="py-2 px-2 text-right">BLK</th>
+                  <th class="py-2 px-2 text-right">TOV</th>
+                  <th class="py-2 px-2 text-right">PF</th>
+                  <th class="py-2 px-2 text-right font-bold text-sky-400">+/-</th>
+                  <th class="py-2 px-2 text-right font-bold text-amber-400">EFF</th>
+                </tr>
+              </thead>
+              <tbody id="season-boxscore-tbody" class="divide-y divide-slate-800/70"></tbody>
+              <tfoot id="season-boxscore-tfoot" class="border-t-2 border-slate-700 bg-slate-900/80 font-extrabold text-white"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Per-Player Season Shot Charts Section -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Season Player Shot Charts</h4>
+              <p class="text-[11px] text-slate-400">Select a player below to inspect their cumulative season shot chart &amp; shooting splits.</p>
+            </div>
+            <div id="season-shot-legend" class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Made</span>
+              <span class="flex items-center gap-1 text-rose-400"><span>✕</span> Missed</span>
+            </div>
+          </div>
+
+          <!-- Player Selector Pills -->
+          <div id="season-player-pills" class="flex flex-wrap gap-1.5 mb-3"></div>
+
+          <!-- Active Season Player Shot Chart + Shooting Breakdown -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-6 flex justify-center">
+              <div class="w-full max-w-[360px] aspect-[500/470] bg-slate-900 border border-slate-800 rounded-2xl p-2 shadow-inner">
+                <svg id="season-half-court-svg" viewBox="0 0 500 470" class="w-full h-full object-contain rounded-xl select-none">
+                  <rect x="0" y="0" width="500" height="470" fill="#1e293b" />
+                  <rect x="10" y="10" width="480" height="450" fill="none" stroke="#64748b" stroke-width="3" />
+                  <path d="M 40 10 L 40 90 A 210 210 0 0 0 460 90 L 460 10" fill="none" stroke="#94a3b8" stroke-width="3" />
+                  <rect x="170" y="10" width="160" height="190" fill="rgba(245, 158, 11, 0.08)" stroke="#94a3b8" stroke-width="3" />
+                  <circle cx="250" cy="200" r="60" fill="none" stroke="#94a3b8" stroke-width="3" />
+                  <path d="M 190 200 A 60 60 0 0 1 310 200" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8,8" />
+                  <path d="M 210 52 A 40 40 0 0 0 290 52" fill="none" stroke="#64748b" stroke-width="2" />
+                  <line x1="220" y1="40" x2="280" y2="40" stroke="#e2e8f0" stroke-width="4" />
+                  <circle cx="250" cy="52" r="9" fill="none" stroke="#f97316" stroke-width="3" />
+                  <circle cx="250" cy="460" r="60" fill="none" stroke="#94a3b8" stroke-width="3" />
+                  <g id="season-shot-markers-layer"></g>
+                </svg>
+              </div>
+            </div>
+
+            <div class="md:col-span-6 space-y-2.5">
+              <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                <div id="season-chart-player-title" class="text-sm font-extrabold text-white">All Players Combined</div>
+                <div id="season-chart-player-sub" class="text-xs text-slate-400 mt-0.5">Cumulative season shooting splits</div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 tabular-nums">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Total FG</div>
+                  <div id="season-split-fg" class="text-sm font-black text-white mt-0.5">0-0</div>
+                  <div id="season-split-fg-pct" class="text-xs font-bold text-amber-400">0.0%</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">2-Point FG</div>
+                  <div id="season-split-2pt" class="text-sm font-black text-emerald-300 mt-0.5">0-0</div>
+                  <div id="season-split-2pt-pct" class="text-xs font-bold text-emerald-400">0.0%</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">3-Point FG</div>
+                  <div id="season-split-3pt" class="text-sm font-black text-amber-300 mt-0.5">0-0</div>
+                  <div id="season-split-3pt-pct" class="text-xs font-bold text-amber-400">0.0%</div>
+                </div>
+              </div>
+
+              <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between text-xs tabular-nums">
+                <span class="text-slate-400">Plotted Court Shots in Range:</span>
+                <span id="season-plotted-count" class="font-extrabold text-sky-300">0 shots</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadSeasonReportJPEG()"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+            Export Season Box + All Player Charts JPEG
+          </button>
+          <button type="button" onclick="downloadSeasonCSV()"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+            Download Season CSV
+          </button>
+        </div>
+        <button type="button" onclick="closeModal('season-modal')"
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+          Close
+        </button>
+      </div>
     </div>
   </div>
 
@@ -944,6 +1152,7 @@
     const STORAGE_KEY = 'statmad_single_team_v3';
     const SAVED_TEAMS_KEY = 'statmad_saved_teams_v3';
     const GAME_HISTORY_KEY = 'statmad_game_history_v1';
+    const SEASON_CONFIG_KEY = 'statmad_season_config_v1';
     const FOUL_OUT_LIMIT = 5;
 
     const STAT_LABELS = {
@@ -970,20 +1179,24 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
-    function formatDisplayDate(dateStr) {
-      if (!dateStr) {
-        return new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    function formatDisplayDateFromISO(isoDateStr) {
+      if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return '';
+      const [y, m, d] = isoDateStr.split('-').map(Number);
+      const localDate = new Date(y, m - 1, d);
+      return localDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function resolveEntryGameDate(entry) {
+      if (entry?.gameDate && /^\d{4}-\d{2}-\d{2}$/.test(entry.gameDate)) {
+        return entry.gameDate;
       }
-      const parts = String(dateStr).split('-');
-      if (parts.length === 3) {
-        const y = parseInt(parts[0], 10);
-        const m = parseInt(parts[1], 10) - 1;
-        const d = parseInt(parts[2], 10);
-        if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
-          return new Date(y, m, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        }
+      if (entry?.snapshot?.gameDate && /^\d{4}-\d{2}-\d{2}$/.test(entry.snapshot.gameDate)) {
+        return entry.snapshot.gameDate;
       }
-      return String(dateStr);
+      if (entry?.savedAt && typeof entry.savedAt === 'string' && entry.savedAt.length >= 10) {
+        return entry.savedAt.slice(0, 10);
+      }
+      return getTodayDateStr();
     }
 
     function createEmptyStats() {
@@ -1022,6 +1235,15 @@
     let state = createInitialState();
     let savedTeams = [];
     let gameHistory = [];
+    let seasonConfig = {
+      name: '2026/27 Season',
+      teamKey: '',
+      startDate: '',
+      endDate: '',
+      includeActive: true
+    };
+    let seasonAggregatedData = null;
+    let selectedSeasonPlayerKey = 'ALL';
     let timerInterval = null;
     let toastTimeout = null;
     let pendingRemovePlayerId = null;
@@ -1174,6 +1396,34 @@
       }
     }
 
+    function loadSeasonConfig() {
+      try {
+        const raw = localStorage.getItem(SEASON_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            seasonConfig = {
+              name: typeof parsed.name === 'string' ? parsed.name : '2026/27 Season',
+              teamKey: typeof parsed.teamKey === 'string' ? parsed.teamKey : '',
+              startDate: typeof parsed.startDate === 'string' ? parsed.startDate : '',
+              endDate: typeof parsed.endDate === 'string' ? parsed.endDate : '',
+              includeActive: parsed.includeActive !== false
+            };
+          }
+        }
+      } catch (e) {
+        console.warn('Unable to load season config:', e);
+      }
+    }
+
+    function persistSeasonConfig() {
+      try {
+        localStorage.setItem(SEASON_CONFIG_KEY, JSON.stringify(seasonConfig));
+      } catch (e) {
+        console.warn('Unable to save season config:', e);
+      }
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1196,7 +1446,7 @@
             if (typeof parsed.generalNotes !== 'string') {
               parsed.generalNotes = '';
             }
-            if (!parsed.gameDate) {
+            if (!parsed.gameDate || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.gameDate)) {
               parsed.gameDate = getTodayDateStr();
             }
             state = parsed;
@@ -1521,6 +1771,7 @@
       const bonusEl = document.getElementById('team-bonus');
       const periodEl = document.getElementById('period-display');
       const timeInput = document.getElementById('video-time-input');
+      const dateInput = document.getElementById('header-game-date-input');
       const timerBtn = document.getElementById('video-timer-toggle');
       const undoBtn = document.getElementById('undo-btn');
       const histBadge = document.getElementById('history-count-badge');
@@ -1541,6 +1792,9 @@
       if (bonusEl) bonusEl.classList.toggle('hidden', (state.team.periodFouls || 0) < 5);
       if (periodEl) periodEl.textContent = formatPeriod(state.period);
       if (timeInput && document.activeElement !== timeInput) timeInput.value = formatVideoTime(state.videoSeconds);
+      if (dateInput && document.activeElement !== dateInput) {
+        dateInput.value = (state.gameDate && /^\d{4}-\d{2}-\d{2}$/.test(state.gameDate)) ? state.gameDate : getTodayDateStr();
+      }
 
       if (timerBtn) {
         timerBtn.textContent = timerInterval ? '⏸' : '▶';
@@ -1560,6 +1814,15 @@
       }
       if (mobileHistCount) {
         mobileHistCount.textContent = gameHistory.length;
+      }
+    }
+
+    function updateHeaderGameDate(val) {
+      if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        state.gameDate = val;
+        saveState();
+        renderBoxScore();
+        showToast(`Game date set to ${formatDisplayDateFromISO(val)}`, false);
       }
     }
 
@@ -2491,8 +2754,8 @@
     }
 
     function renderBoxScore() {
-      const dateBadge = state.gameDate ? ` (${formatDisplayDate(state.gameDate)})` : '';
-      document.getElementById('boxscore-team-label').textContent = `${state.team.name} vs ${state.oppName}${dateBadge}`;
+      const gameDateText = formatDisplayDateFromISO(state.gameDate);
+      document.getElementById('boxscore-team-label').textContent = `${state.team.name} vs ${state.oppName}${gameDateText ? ' • ' + gameDateText : ''}`;
       const tbody = document.getElementById('boxscore-tbody');
       const tfoot = document.getElementById('boxscore-tfoot');
       const mobileCards = document.getElementById('boxscore-mobile-cards');
@@ -2695,15 +2958,17 @@
       const teamPts = getTeamScore();
       const oppPts = state.oppScore;
       const now = new Date();
-      const gameDateStr = state.gameDate || getTodayDateStr();
-      const formattedGameDate = formatDisplayDate(gameDateStr);
+      const resolvedGameDate = (state.gameDate && /^\d{4}-\d{2}-\d{2}$/.test(state.gameDate))
+        ? state.gameDate
+        : getTodayDateStr();
+      const dateStr = formatDisplayDateFromISO(resolvedGameDate) || now.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
       const timeStr = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
       return {
         id: 'game_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         savedAt: now.toISOString(),
-        gameDate: gameDateStr,
-        displayDate: `${formattedGameDate} • ${timeStr}`,
+        gameDate: resolvedGameDate,
+        displayDate: `${dateStr} • ${timeStr}`,
         title: customTitle || `${state.team.name} vs ${state.oppName}`,
         teamScore: teamPts,
         oppScore: oppPts,
@@ -2724,7 +2989,7 @@
       e.preventDefault();
       const oppNameRaw = document.getElementById('new-game-opp-input').value.trim();
       const oppName = oppNameRaw ? oppNameRaw.toUpperCase() : 'OPPONENT';
-      const selectedDate = document.getElementById('new-game-date-input')?.value || getTodayDateStr();
+      const chosenDate = document.getElementById('new-game-date-input')?.value || getTodayDateStr();
       const shouldArchive = document.getElementById('archive-current-game-chk').checked;
       const hasActivity = state.events.length > 0 || state.oppScore > 0 || getTeamScore() > 0;
 
@@ -2740,7 +3005,7 @@
 
       state.period = 1;
       state.videoSeconds = 0;
-      state.gameDate = selectedDate;
+      state.gameDate = /^\d{4}-\d{2}-\d{2}$/.test(chosenDate) ? chosenDate : getTodayDateStr();
       state.oppName = oppName;
       state.oppScore = 0;
       state.team.periodFouls = 0;
@@ -2760,7 +3025,7 @@
       closeModal('new-game-modal');
       renderAll();
       if (window.innerWidth < 1024) setMobileNav('live');
-      showToast(`Started new game vs ${oppName} (${formatDisplayDate(selectedDate)})`, false);
+      showToast(`Started new game vs ${oppName} (${formatDisplayDateFromISO(state.gameDate)})`, false);
     }
 
     function openGameHistoryModal() {
@@ -2795,7 +3060,8 @@
 
         const playerCount = snap?.team?.players?.length || 0;
         const eventCount = snap?.events?.length || 0;
-        const gameDateDisplay = g.gameDate ? formatDisplayDate(g.gameDate) : g.displayDate;
+        const resolvedDate = resolveEntryGameDate(g);
+        const dateLabel = formatDisplayDateFromISO(resolvedDate) || g.displayDate;
 
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition">
@@ -2806,7 +3072,7 @@
                 <span class="font-black text-xs sm:text-sm tabular-nums text-amber-400">${g.teamScore} - ${g.oppScore}</span>
               </div>
               <div class="text-[11px] text-slate-400 mt-0.5">
-                ${escapeHtml(gameDateDisplay)} • ${playerCount} players • ${eventCount} logged plays
+                ${escapeHtml(dateLabel)} • ${playerCount} players • ${eventCount} logged plays
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -2836,7 +3102,9 @@
       const restored = JSON.parse(JSON.stringify(entry.snapshot));
       if (!Array.isArray(restored.notes)) restored.notes = [];
       if (typeof restored.generalNotes !== 'string') restored.generalNotes = '';
-      if (!restored.gameDate) restored.gameDate = entry.gameDate || getTodayDateStr();
+      if (!restored.gameDate || !/^\d{4}-\d{2}-\d{2}$/.test(restored.gameDate)) {
+        restored.gameDate = resolveEntryGameDate(entry);
+      }
       if (restored.team && Array.isArray(restored.team.players)) {
         restored.team.players.forEach(pl => {
           if (typeof pl.stats?.plusMinus !== 'number') {
@@ -2866,11 +3134,835 @@
       showToast('Deleted game from history', false);
     }
 
+    // =========================================================================
+    // SEASON STATS & COMBINED PLAYER SHOT CHARTS
+    // =========================================================================
+
+    function getSeasonTeamOptions() {
+      const options = [];
+      const seenKeys = new Set();
+
+      savedTeams.forEach(t => {
+        const key = `id:${t.id}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          options.push({
+            key,
+            savedTeamId: t.id,
+            teamName: (t.name || '').trim().toUpperCase(),
+            label: `${t.name} (Saved Team)`
+          });
+        }
+      });
+
+      const addNameIfMissing = (rawName, savedId) => {
+        const cleanName = (rawName || '').trim().toUpperCase();
+        if (!cleanName) return;
+        if (savedId && seenKeys.has(`id:${savedId}`)) return;
+        const alreadyByName = options.some(o => o.teamName === cleanName);
+        if (!alreadyByName) {
+          const key = `name:${cleanName}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            options.push({
+              key,
+              savedTeamId: savedId || '',
+              teamName: cleanName,
+              label: cleanName
+            });
+          }
+        }
+      };
+
+      addNameIfMissing(state.team?.name, state.activeSavedTeamId);
+      gameHistory.forEach(g => {
+        addNameIfMissing(g.snapshot?.team?.name, g.snapshot?.activeSavedTeamId);
+      });
+
+      return options;
+    }
+
+    function openSeasonModal() {
+      const nameInput = document.getElementById('season-name-input');
+      const teamSelect = document.getElementById('season-team-select');
+      const startInput = document.getElementById('season-start-date');
+      const endInput = document.getElementById('season-end-date');
+      const includeActiveChk = document.getElementById('season-include-active-chk');
+
+      const teamOptions = getSeasonTeamOptions();
+      teamSelect.innerHTML = teamOptions.length > 0
+        ? teamOptions.map(o => `<option value="${escapeHtml(o.key)}">${escapeHtml(o.label)}</option>`).join('')
+        : `<option value="name:MY TEAM">MY TEAM</option>`;
+
+      // Default team selection to active team if valid
+      const activePreferredKey = state.activeSavedTeamId && teamOptions.some(o => o.key === `id:${state.activeSavedTeamId}`)
+        ? `id:${state.activeSavedTeamId}`
+        : (teamOptions.find(o => o.teamName === (state.team?.name || '').trim().toUpperCase())?.key || teamOptions[0]?.key || '');
+
+      if (seasonConfig.teamKey && teamOptions.some(o => o.key === seasonConfig.teamKey)) {
+        teamSelect.value = seasonConfig.teamKey;
+      } else {
+        teamSelect.value = activePreferredKey;
+      }
+
+      // Compute smart default date range covering all stored games if not yet set
+      if (!seasonConfig.startDate || !seasonConfig.endDate) {
+        const allDates = [
+          resolveEntryGameDate({ snapshot: state }),
+          ...gameHistory.map(g => resolveEntryGameDate(g))
+        ].filter(Boolean).sort();
+        const today = getTodayDateStr();
+        seasonConfig.startDate = seasonConfig.startDate || (allDates[0] || today);
+        seasonConfig.endDate = seasonConfig.endDate || (allDates[allDates.length - 1] || today);
+      }
+
+      if (nameInput) nameInput.value = seasonConfig.name || '2026/27 Season';
+      if (startInput) startInput.value = seasonConfig.startDate;
+      if (endInput) endInput.value = seasonConfig.endDate;
+      if (includeActiveChk) includeActiveChk.checked = seasonConfig.includeActive !== false;
+
+      selectedSeasonPlayerKey = 'ALL';
+      recomputeAndRenderSeason();
+      openModal('season-modal');
+    }
+
+    function setSeasonDatePreset(preset) {
+      const startInput = document.getElementById('season-start-date');
+      const endInput = document.getElementById('season-end-date');
+      const now = new Date();
+      const today = getTodayDateStr();
+
+      if (preset === 'month') {
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        startInput.value = `${yyyy}-${mm}-01`;
+        endInput.value = today;
+      } else if (preset === '90d') {
+        const past = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+        const yyyy = past.getFullYear();
+        const mm = String(past.getMonth() + 1).padStart(2, '0');
+        const dd = String(past.getDate()).padStart(2, '0');
+        startInput.value = `${yyyy}-${mm}-${dd}`;
+        endInput.value = today;
+      } else {
+        const allDates = [
+          resolveEntryGameDate({ snapshot: state }),
+          ...gameHistory.map(g => resolveEntryGameDate(g))
+        ].filter(Boolean).sort();
+        startInput.value = allDates[0] || today;
+        endInput.value = allDates[allDates.length - 1] || today;
+      }
+
+      onSeasonFilterChange();
+    }
+
+    function onSeasonFilterChange() {
+      seasonConfig.name = (document.getElementById('season-name-input')?.value || '').trim() || 'Season';
+      seasonConfig.teamKey = document.getElementById('season-team-select')?.value || '';
+      seasonConfig.startDate = document.getElementById('season-start-date')?.value || '';
+      seasonConfig.endDate = document.getElementById('season-end-date')?.value || '';
+      seasonConfig.includeActive = document.getElementById('season-include-active-chk')?.checked !== false;
+      persistSeasonConfig();
+      recomputeAndRenderSeason();
+    }
+
+    function buildPlayerAggregationKey(player) {
+      const normName = String(player?.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const rawNum = String(player?.number || '').trim();
+      const cleanNum = rawNum && rawNum !== '-' ? rawNum : '';
+      return `${normName}__${cleanNum}`;
+    }
+
+    function doesSnapshotMatchTeam(snap, selectedOption) {
+      if (!snap || !snap.team || !selectedOption) return false;
+      const snapTeamName = String(snap.team.name || '').trim().toUpperCase();
+      if (selectedOption.savedTeamId) {
+        if (snap.activeSavedTeamId === selectedOption.savedTeamId) return true;
+        if (snapTeamName === selectedOption.teamName) return true;
+        return false;
+      }
+      return snapTeamName === selectedOption.teamName;
+    }
+
+    function computeSeasonAggregation() {
+      const teamOptions = getSeasonTeamOptions();
+      const selectedOption = teamOptions.find(o => o.key === seasonConfig.teamKey) || teamOptions[0] || {
+        key: 'name:MY TEAM',
+        savedTeamId: '',
+        teamName: (state.team?.name || 'MY TEAM').trim().toUpperCase()
+      };
+
+      const startDate = seasonConfig.startDate || '0000-01-01';
+      const endDate = seasonConfig.endDate || '9999-12-31';
+
+      const candidateGames = [];
+
+      // Archived games
+      gameHistory.forEach(g => {
+        if (!g || !g.snapshot) return;
+        const gDate = resolveEntryGameDate(g);
+        if (gDate < startDate || gDate > endDate) return;
+        if (!doesSnapshotMatchTeam(g.snapshot, selectedOption)) return;
+        candidateGames.push({
+          id: g.id,
+          gameDate: gDate,
+          oppName: g.snapshot.oppName || 'OPPONENT',
+          teamScore: typeof g.teamScore === 'number' ? g.teamScore : (g.snapshot.team?.players || []).reduce((s, p) => s + calculatePoints(p.stats), 0),
+          oppScore: typeof g.oppScore === 'number' ? g.oppScore : (g.snapshot.oppScore || 0),
+          isActive: false,
+          snapshot: g.snapshot
+        });
+      });
+
+      // Current active game (if enabled & has players/activity)
+      if (seasonConfig.includeActive) {
+        const activeDate = resolveEntryGameDate({ snapshot: state });
+        const hasAnyData = (state.events && state.events.length > 0) || getTeamScore() > 0 || (state.oppScore || 0) > 0;
+        if (hasAnyData && activeDate >= startDate && activeDate <= endDate && doesSnapshotMatchTeam(state, selectedOption)) {
+          candidateGames.push({
+            id: 'active_current_game',
+            gameDate: activeDate,
+            oppName: state.oppName || 'OPPONENT',
+            teamScore: getTeamScore(),
+            oppScore: state.oppScore || 0,
+            isActive: true,
+            snapshot: state
+          });
+        }
+      }
+
+      // Sort chronologically ascending
+      candidateGames.sort((a, b) => a.gameDate.localeCompare(b.gameDate));
+
+      const playerMap = new Map();
+      const allSeasonShots = [];
+      let wins = 0;
+      let losses = 0;
+      let ties = 0;
+      let pointsFor = 0;
+      let pointsAgainst = 0;
+
+      // Seed saved team roster with 0 GP if they haven't logged a game yet so full roster appears
+      if (selectedOption.savedTeamId) {
+        const savedTeamObj = savedTeams.find(t => t.id === selectedOption.savedTeamId);
+        if (savedTeamObj && Array.isArray(savedTeamObj.players)) {
+          savedTeamObj.players.forEach(sp => {
+            const key = buildPlayerAggregationKey(sp);
+            if (!playerMap.has(key)) {
+              playerMap.set(key, {
+                key,
+                name: sp.name,
+                number: sp.number || '-',
+                gp: 0,
+                stats: createEmptyStats(),
+                shots: []
+              });
+            }
+          });
+        }
+      }
+
+      candidateGames.forEach(game => {
+        pointsFor += game.teamScore;
+        pointsAgainst += game.oppScore;
+        if (game.teamScore > game.oppScore) wins++;
+        else if (game.teamScore < game.oppScore) losses++;
+        else ties++;
+
+        const snap = game.snapshot;
+        const idToAggKey = new Map();
+
+        (snap.team?.players || []).forEach(pl => {
+          const aggKey = buildPlayerAggregationKey(pl);
+          idToAggKey.set(pl.id, aggKey);
+
+          if (!playerMap.has(aggKey)) {
+            playerMap.set(aggKey, {
+              key: aggKey,
+              name: pl.name,
+              number: pl.number || '-',
+              gp: 0,
+              stats: createEmptyStats(),
+              shots: []
+            });
+          }
+
+          const agg = playerMap.get(aggKey);
+          if ((!agg.number || agg.number === '-') && pl.number && pl.number !== '-') {
+            agg.number = pl.number;
+          }
+          agg.gp += 1;
+
+          const s = pl.stats || createEmptyStats();
+          Object.keys(agg.stats).forEach(statK => {
+            agg.stats[statK] += (s[statK] || 0);
+          });
+        });
+
+        (snap.shots || []).forEach(sh => {
+          const aggKey = idToAggKey.get(sh.playerId);
+          const shotObj = {
+            x: sh.x,
+            y: sh.y,
+            made: Boolean(sh.made),
+            isThree: Boolean(sh.isThree),
+            gameDate: game.gameDate,
+            oppName: game.oppName,
+            playerKey: aggKey || ''
+          };
+          allSeasonShots.push(shotObj);
+          if (aggKey && playerMap.has(aggKey)) {
+            playerMap.get(aggKey).shots.push(shotObj);
+          }
+        });
+      });
+
+      const players = Array.from(playerMap.values()).sort((a, b) => {
+        const ptsDiff = calculatePoints(b.stats) - calculatePoints(a.stats);
+        if (ptsDiff !== 0) return ptsDiff;
+        const numA = parseInt(a.number, 10);
+        const numB = parseInt(b.number, 10);
+        if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+        return a.name.localeCompare(b.name);
+      });
+
+      return {
+        seasonName: seasonConfig.name || 'Season',
+        teamName: selectedOption.teamName || 'MY TEAM',
+        startDate: seasonConfig.startDate || '',
+        endDate: seasonConfig.endDate || '',
+        games: candidateGames,
+        wins,
+        losses,
+        ties,
+        pointsFor,
+        pointsAgainst,
+        players,
+        allShots: allSeasonShots
+      };
+    }
+
+    function recomputeAndRenderSeason() {
+      seasonAggregatedData = computeSeasonAggregation();
+      const data = seasonAggregatedData;
+
+      // Summary Pills
+      const summaryPills = document.getElementById('season-summary-pills');
+      if (summaryPills) {
+        const recordStr = `${data.wins}W - ${data.losses}L${data.ties > 0 ? ` - ${data.ties}T` : ''}`;
+        summaryPills.innerHTML = `
+          <span class="px-2 py-0.5 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-200 font-extrabold">${data.games.length} Games</span>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">${recordStr}</span>
+          <span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-bold tabular-nums">PF ${data.pointsFor} • PA ${data.pointsAgainst}</span>
+        `;
+      }
+
+      // Included Games Strip
+      const gamesStrip = document.getElementById('season-games-strip');
+      if (gamesStrip) {
+        if (data.games.length === 0) {
+          gamesStrip.innerHTML = `
+            <div class="w-full text-xs text-slate-400 bg-slate-950 border border-dashed border-slate-800 rounded-xl p-3 text-center">
+              No games matched <strong>${escapeHtml(data.teamName)}</strong> between <strong>${escapeHtml(data.startDate || 'Start')}</strong> and <strong>${escapeHtml(data.endDate || 'End')}</strong>.
+            </div>`;
+        } else {
+          gamesStrip.innerHTML = data.games.map(g => {
+            const won = g.teamScore > g.oppScore;
+            const badgeColor = won ? 'text-emerald-400' : g.teamScore < g.oppScore ? 'text-rose-400' : 'text-slate-300';
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[11px]">
+                <span class="text-slate-400 font-mono">${escapeHtml(formatDisplayDateFromISO(g.gameDate) || g.gameDate)}</span>
+                <span class="font-bold text-slate-200">vs ${escapeHtml(g.oppName)}</span>
+                <span class="font-black tabular-nums ${badgeColor}">${g.teamScore}-${g.oppScore}</span>
+                ${g.isActive ? '<span class="px-1 rounded bg-amber-500/20 text-amber-300 text-[9px] font-extrabold">LIVE</span>' : ''}
+              </span>
+            `;
+          }).join('');
+        }
+      }
+
+      // Subtitle
+      const subtitle = document.getElementById('season-box-subtitle');
+      if (subtitle) {
+        subtitle.textContent = `${data.teamName} • ${formatDisplayDateFromISO(data.startDate) || data.startDate} to ${formatDisplayDateFromISO(data.endDate) || data.endDate}`;
+      }
+
+      // Season Box Score Table
+      const tbody = document.getElementById('season-boxscore-tbody');
+      const tfoot = document.getElementById('season-boxscore-tfoot');
+      let totals = createEmptyStats();
+
+      if (data.players.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="21" class="py-6 text-center text-xs text-slate-500">No player stats recorded in this date range.</td></tr>`;
+      } else {
+        tbody.innerHTML = data.players.map(p => {
+          const s = p.stats;
+          Object.keys(totals).forEach(k => totals[k] += (s[k] || 0));
+
+          const gp = p.gp;
+          const pts = calculatePoints(s);
+          const ppg = gp > 0 ? (pts / gp).toFixed(1) : '0.0';
+          const reb = s.oreb + s.dreb;
+          const rpg = gp > 0 ? (reb / gp).toFixed(1) : '0.0';
+          const apg = gp > 0 ? (s.ast / gp).toFixed(1) : '0.0';
+          const fgm = s.fg2m + s.fg3m;
+          const fga = s.fg2a + s.fg3a;
+          const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(0) + '%' : '-';
+          const eff = calculateEFF(s);
+          const pm = s.plusMinus || 0;
+          const pmColor = pm > 0 ? 'text-emerald-400' : pm < 0 ? 'text-rose-400' : 'text-slate-400';
+          const isSelected = selectedSeasonPlayerKey === p.key;
+
+          return `
+            <tr onclick="selectSeasonPlayer('${escapeHtml(p.key)}')" class="hover:bg-slate-800/60 cursor-pointer transition ${isSelected ? 'bg-violet-500/15' : ''}">
+              <td class="py-2 px-2 sticky left-0 bg-slate-950 font-semibold text-white whitespace-nowrap">
+                <span class="inline-block w-5 text-slate-400 font-mono">#${escapeHtml(p.number)}</span>
+                <span>${escapeHtml(p.name)}</span>
+              </td>
+              <td class="py-2 px-2 text-right font-bold text-violet-300">${gp}</td>
+              <td class="py-2 px-2 text-right font-black text-white">${pts}</td>
+              <td class="py-2 px-2 text-right font-bold text-amber-300">${ppg}</td>
+              <td class="py-2 px-2 text-right text-sky-300">${s.ftm}-${s.fta}</td>
+              <td class="py-2 px-2 text-right text-emerald-300">${s.fg2m}-${s.fg2a}</td>
+              <td class="py-2 px-2 text-right text-amber-300">${s.fg3m}-${s.fg3a}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${fgm}-${fga}</td>
+              <td class="py-2 px-2 text-right text-slate-400">${fgPct}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${s.oreb}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${s.dreb}</td>
+              <td class="py-2 px-2 text-right font-bold text-slate-100">${reb}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${rpg}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${s.ast}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${apg}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${s.stl}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${s.blk}</td>
+              <td class="py-2 px-2 text-right text-rose-300">${s.tov}</td>
+              <td class="py-2 px-2 text-right text-slate-300">${s.pf}</td>
+              <td class="py-2 px-2 text-right font-bold ${pmColor}">${formatPlusMinus(pm)}</td>
+              <td class="py-2 px-2 text-right font-bold text-amber-400">${eff}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const gpCount = data.games.length;
+      const totPts = calculatePoints(totals);
+      const totPpg = gpCount > 0 ? (totPts / gpCount).toFixed(1) : '0.0';
+      const totReb = totals.oreb + totals.dreb;
+      const totRpg = gpCount > 0 ? (totReb / gpCount).toFixed(1) : '0.0';
+      const totApg = gpCount > 0 ? (totals.ast / gpCount).toFixed(1) : '0.0';
+      const totFgm = totals.fg2m + totals.fg3m;
+      const totFga = totals.fg2a + totals.fg3a;
+      const totFgPct = totFga > 0 ? ((totFgm / totFga) * 100).toFixed(1) + '%' : '-';
+      const totEff = calculateEFF(totals);
+      const seasonDiff = data.pointsFor - data.pointsAgainst;
+      const seasonDiffColor = seasonDiff > 0 ? 'text-emerald-400' : seasonDiff < 0 ? 'text-rose-400' : 'text-slate-300';
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-2.5 px-2 sticky left-0 bg-slate-900 uppercase tracking-wider text-[11px] text-amber-400">Season Totals</td>
+          <td class="py-2.5 px-2 text-right text-violet-300">${gpCount}</td>
+          <td class="py-2.5 px-2 text-right font-black text-amber-400">${totPts}</td>
+          <td class="py-2.5 px-2 text-right text-amber-300">${totPpg}</td>
+          <td class="py-2.5 px-2 text-right">${totals.ftm}-${totals.fta}</td>
+          <td class="py-2.5 px-2 text-right">${totals.fg2m}-${totals.fg2a}</td>
+          <td class="py-2.5 px-2 text-right">${totals.fg3m}-${totals.fg3a}</td>
+          <td class="py-2.5 px-2 text-right">${totFgm}-${totFga}</td>
+          <td class="py-2.5 px-2 text-right">${totFgPct}</td>
+          <td class="py-2.5 px-2 text-right">${totals.oreb}</td>
+          <td class="py-2.5 px-2 text-right">${totals.dreb}</td>
+          <td class="py-2.5 px-2 text-right">${totReb}</td>
+          <td class="py-2.5 px-2 text-right">${totRpg}</td>
+          <td class="py-2.5 px-2 text-right">${totals.ast}</td>
+          <td class="py-2.5 px-2 text-right">${totApg}</td>
+          <td class="py-2.5 px-2 text-right">${totals.stl}</td>
+          <td class="py-2.5 px-2 text-right">${totals.blk}</td>
+          <td class="py-2.5 px-2 text-right text-rose-400">${totals.tov}</td>
+          <td class="py-2.5 px-2 text-right">${totals.pf}</td>
+          <td class="py-2.5 px-2 text-right font-extrabold ${seasonDiffColor}">${formatPlusMinus(seasonDiff)}</td>
+          <td class="py-2.5 px-2 text-right text-amber-400">${totEff}</td>
+        </tr>
+      `;
+
+      // Validate selected player key
+      if (selectedSeasonPlayerKey !== 'ALL' && !data.players.some(p => p.key === selectedSeasonPlayerKey)) {
+        selectedSeasonPlayerKey = 'ALL';
+      }
+
+      renderSeasonShotChartSection();
+    }
+
+    function selectSeasonPlayer(playerKey) {
+      selectedSeasonPlayerKey = playerKey;
+      recomputeAndRenderSeason();
+    }
+
+    function renderSeasonShotChartSection() {
+      const data = seasonAggregatedData;
+      if (!data) return;
+
+      const pillsContainer = document.getElementById('season-player-pills');
+      if (pillsContainer) {
+        const allBtn = `
+          <button type="button" onclick="selectSeasonPlayer('ALL')"
+                  class="px-2.5 py-1 rounded-xl text-xs font-extrabold transition ${
+                    selectedSeasonPlayerKey === 'ALL'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300'
+                  }">
+            All Players (${data.allShots.length})
+          </button>`;
+
+        const playerBtns = data.players.map(p => {
+          const isSel = selectedSeasonPlayerKey === p.key;
+          const numStr = p.number && p.number !== '-' ? `#${p.number} ` : '';
+          return `
+            <button type="button" onclick="selectSeasonPlayer('${escapeHtml(p.key)}')"
+                    class="px-2.5 py-1 rounded-xl text-xs font-bold transition ${
+                      isSel
+                        ? 'bg-amber-500 text-slate-950 font-extrabold'
+                        : 'bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300'
+                    }">
+              ${escapeHtml(numStr + p.name)} (${p.shots.length})
+            </button>`;
+        }).join('');
+
+        pillsContainer.innerHTML = allBtn + playerBtns;
+      }
+
+      // Determine active target stats & shots
+      let activeShots = [];
+      let titleText = 'All Players Combined';
+      let subText = `${data.teamName} • ${data.games.length} Games`;
+      let fg2m = 0, fg2a = 0, fg3m = 0, fg3a = 0;
+
+      if (selectedSeasonPlayerKey === 'ALL') {
+        activeShots = data.allShots;
+        data.players.forEach(p => {
+          fg2m += p.stats.fg2m || 0;
+          fg2a += p.stats.fg2a || 0;
+          fg3m += p.stats.fg3m || 0;
+          fg3a += p.stats.fg3a || 0;
+        });
+      } else {
+        const pl = data.players.find(p => p.key === selectedSeasonPlayerKey);
+        if (pl) {
+          activeShots = pl.shots;
+          const numStr = pl.number && pl.number !== '-' ? `#${pl.number} ` : '';
+          const pts = calculatePoints(pl.stats);
+          const ppg = pl.gp > 0 ? (pts / pl.gp).toFixed(1) : '0.0';
+          titleText = `${numStr}${pl.name}`;
+          subText = `${pl.gp} GP • ${pts} PTS (${ppg} PPG)`;
+          fg2m = pl.stats.fg2m || 0;
+          fg2a = pl.stats.fg2a || 0;
+          fg3m = pl.stats.fg3m || 0;
+          fg3a = pl.stats.fg3a || 0;
+        }
+      }
+
+      const fgm = fg2m + fg3m;
+      const fga = fg2a + fg3a;
+      const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(1) + '%' : '0.0%';
+      const fg2Pct = fg2a > 0 ? ((fg2m / fg2a) * 100).toFixed(1) + '%' : '0.0%';
+      const fg3Pct = fg3a > 0 ? ((fg3m / fg3a) * 100).toFixed(1) + '%' : '0.0%';
+
+      document.getElementById('season-chart-player-title').textContent = titleText;
+      document.getElementById('season-chart-player-sub').textContent = subText;
+      document.getElementById('season-split-fg').textContent = `${fgm}-${fga}`;
+      document.getElementById('season-split-fg-pct').textContent = fgPct;
+      document.getElementById('season-split-2pt').textContent = `${fg2m}-${fg2a}`;
+      document.getElementById('season-split-2pt-pct').textContent = fg2Pct;
+      document.getElementById('season-split-3pt').textContent = `${fg3m}-${fg3a}`;
+      document.getElementById('season-split-3pt-pct').textContent = fg3Pct;
+      document.getElementById('season-plotted-count').textContent = `${activeShots.length} ${activeShots.length === 1 ? 'shot' : 'shots'}`;
+
+      const layer = document.getElementById('season-shot-markers-layer');
+      if (layer) {
+        layer.innerHTML = activeShots.map(sh => {
+          if (sh.made) {
+            return `<circle cx="${sh.x}" cy="${sh.y}" r="7" fill="#10b981" stroke="#064e3b" stroke-width="2" />`;
+          } else {
+            return `
+              <g stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round">
+                <line x1="${sh.x - 5}" y1="${sh.y - 5}" x2="${sh.x + 5}" y2="${sh.y + 5}" />
+                <line x1="${sh.x + 5}" y1="${sh.y - 5}" x2="${sh.x - 5}" y2="${sh.y + 5}" />
+              </g>
+            `;
+          }
+        }).join('');
+      }
+    }
+
+    function downloadSeasonReportJPEG() {
+      const data = seasonAggregatedData || computeSeasonAggregation();
+      const players = data.players;
+      const rowHeight = 32;
+      const headerHeight = 148;
+      const footerHeight = 56;
+      const width = 1360;
+      const tableBottom = headerHeight + (Math.max(1, players.length) * rowHeight) + footerHeight;
+
+      // Grid of individual player shot charts below the season box score
+      const colsCount = 3;
+      const rowsCount = players.length > 0 ? Math.ceil(players.length / colsCount) : 1;
+      const cardW = Math.floor((width - 48 - (colsCount - 1) * 18) / colsCount);
+      const cardH = 380;
+      const gap = 18;
+      const chartsTop = tableBottom + 16;
+      const height = chartsTop + (rowsCount * cardH) + ((rowsCount - 1) * gap) + 28;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = '#8b5cf6';
+      ctx.fillRect(0, 0, width, 8);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(24, 24, width - 48, 76);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 24px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const recordStr = `${data.wins}W-${data.losses}L${data.ties > 0 ? `-${data.ties}T` : ''}`;
+      ctx.fillText(`${data.teamName}  •  ${data.seasonName.toUpperCase()}  (${recordStr})`, 42, 60);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 13px Inter, system-ui, sans-serif';
+      ctx.fillText(`STAT MAD SEASON REPORT  •  ${data.startDate || 'Start'} to ${data.endDate || 'End'}  •  ${data.games.length} Games  •  PF ${data.pointsFor} / PA ${data.pointsAgainst}`, 42, 84);
+
+      const cols = [
+        { label: 'PLAYER', x: 36, align: 'left' },
+        { label: 'GP', x: 310, align: 'right' },
+        { label: 'PTS', x: 365, align: 'right' },
+        { label: 'PPG', x: 425, align: 'right' },
+        { label: '1PT', x: 490, align: 'right' },
+        { label: '2PT', x: 555, align: 'right' },
+        { label: '3PT', x: 620, align: 'right' },
+        { label: 'TOT FG', x: 695, align: 'right' },
+        { label: 'FG%', x: 760, align: 'right' },
+        { label: 'OREB', x: 820, align: 'right' },
+        { label: 'DREB', x: 880, align: 'right' },
+        { label: 'REB', x: 935, align: 'right' },
+        { label: 'RPG', x: 990, align: 'right' },
+        { label: 'AST', x: 1045, align: 'right' },
+        { label: 'APG', x: 1100, align: 'right' },
+        { label: 'STL', x: 1150, align: 'right' },
+        { label: 'BLK', x: 1195, align: 'right' },
+        { label: 'TOV', x: 1240, align: 'right' },
+        { label: '+/-', x: 1290, align: 'right' },
+        { label: 'EFF', x: 1336, align: 'right' }
+      ];
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '800 11px Inter, system-ui, sans-serif';
+      cols.forEach(c => {
+        ctx.textAlign = c.align;
+        ctx.fillText(c.label, c.x, 128);
+      });
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(24, 138);
+      ctx.lineTo(width - 24, 138);
+      ctx.stroke();
+
+      let totals = createEmptyStats();
+      players.forEach((p, idx) => {
+        const y = headerHeight + (idx * rowHeight);
+        if (idx % 2 === 1) {
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+          ctx.fillRect(24, y - 5, width - 48, rowHeight);
+        }
+
+        const s = p.stats;
+        Object.keys(totals).forEach(k => totals[k] += (s[k] || 0));
+
+        const pts = calculatePoints(s);
+        const ppg = p.gp > 0 ? (pts / p.gp).toFixed(1) : '0.0';
+        const reb = s.oreb + s.dreb;
+        const rpg = p.gp > 0 ? (reb / p.gp).toFixed(1) : '0.0';
+        const apg = p.gp > 0 ? (s.ast / p.gp).toFixed(1) : '0.0';
+        const fgm = s.fg2m + s.fg3m;
+        const fga = s.fg2a + s.fg3a;
+        const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(0) + '%' : '-';
+        const eff = calculateEFF(s);
+        const pm = s.plusMinus || 0;
+
+        const textY = y + 16;
+        ctx.font = '700 13px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'left';
+        ctx.fillText(`#${p.number} ${p.name}`.slice(0, 24), cols[0].x, textY);
+
+        const rowVals = [
+          { val: String(p.gp), color: '#c4b5fd', bold: true },
+          { val: String(pts), color: '#fbbf24', bold: true },
+          { val: ppg, color: '#fcd34d', bold: true },
+          { val: `${s.ftm}-${s.fta}`, color: '#7dd3fc' },
+          { val: `${s.fg2m}-${s.fg2a}`, color: '#6ee7b7' },
+          { val: `${s.fg3m}-${s.fg3a}`, color: '#fcd34d' },
+          { val: `${fgm}-${fga}`, color: '#cbd5e1' },
+          { val: fgPct, color: '#94a3b8' },
+          { val: String(s.oreb), color: '#cbd5e1' },
+          { val: String(s.dreb), color: '#cbd5e1' },
+          { val: String(reb), color: '#f8fafc', bold: true },
+          { val: rpg, color: '#cbd5e1' },
+          { val: String(s.ast), color: '#cbd5e1' },
+          { val: apg, color: '#cbd5e1' },
+          { val: String(s.stl), color: '#cbd5e1' },
+          { val: String(s.blk), color: '#cbd5e1' },
+          { val: String(s.tov), color: '#fda4af' },
+          { val: formatPlusMinus(pm), color: pm > 0 ? '#34d399' : pm < 0 ? '#fb7185' : '#94a3b8', bold: true },
+          { val: String(eff), color: '#fbbf24', bold: true }
+        ];
+
+        rowVals.forEach((rv, i) => {
+          const c = cols[i + 1];
+          ctx.font = `${rv.bold ? '800' : '600'} 13px Inter, system-ui, sans-serif`;
+          ctx.fillStyle = rv.color;
+          ctx.textAlign = c.align;
+          ctx.fillText(rv.val, c.x, textY);
+        });
+      });
+
+      const totY = headerHeight + (Math.max(1, players.length) * rowHeight) + 6;
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(24, totY, width - 48, 36);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(24, totY);
+      ctx.lineTo(width - 24, totY);
+      ctx.stroke();
+
+      const gpCount = data.games.length;
+      const totPts = calculatePoints(totals);
+      const totPpg = gpCount > 0 ? (totPts / gpCount).toFixed(1) : '0.0';
+      const totReb = totals.oreb + totals.dreb;
+      const totRpg = gpCount > 0 ? (totReb / gpCount).toFixed(1) : '0.0';
+      const totApg = gpCount > 0 ? (totals.ast / gpCount).toFixed(1) : '0.0';
+      const totFgm = totals.fg2m + totals.fg3m;
+      const totFga = totals.fg2a + totals.fg3a;
+      const totFgPct = totFga > 0 ? ((totFgm / totFga) * 100).toFixed(1) + '%' : '-';
+      const totEff = calculateEFF(totals);
+      const diff = data.pointsFor - data.pointsAgainst;
+
+      const totTextY = totY + 23;
+      ctx.font = '900 13px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.textAlign = 'left';
+      ctx.fillText('SEASON TOTALS', cols[0].x, totTextY);
+
+      const totVals = [
+        String(gpCount),
+        String(totPts),
+        totPpg,
+        `${totals.ftm}-${totals.fta}`,
+        `${totals.fg2m}-${totals.fg2a}`,
+        `${totals.fg3m}-${totals.fg3a}`,
+        `${totFgm}-${totFga}`,
+        totFgPct,
+        String(totals.oreb),
+        String(totals.dreb),
+        String(totReb),
+        totRpg,
+        String(totals.ast),
+        totApg,
+        String(totals.stl),
+        String(totals.blk),
+        String(totals.tov),
+        formatPlusMinus(diff),
+        String(totEff)
+      ];
+
+      totVals.forEach((v, i) => {
+        const c = cols[i + 1];
+        ctx.font = '800 13px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = c.align;
+        ctx.fillText(v, c.x, totTextY);
+      });
+
+      // Draw individual player shot chart cards
+      players.forEach((p, idx) => {
+        const r = Math.floor(idx / colsCount);
+        const c = idx % colsCount;
+        const x0 = 24 + c * (cardW + gap);
+        const y0 = chartsTop + r * (cardH + gap);
+
+        const s = p.stats;
+        const pts = calculatePoints(s);
+        const fgm = s.fg2m + s.fg3m;
+        const fga = s.fg2a + s.fg3a;
+        const numPrefix = p.number && p.number !== '-' ? `#${p.number} ` : '';
+        const title = `${numPrefix}${p.name} (${pts} PTS • ${p.gp} GP)`;
+        const sub = `FG: ${fgm}-${fga}  •  2PT: ${s.fg2m}-${s.fg2a}  •  3PT: ${s.fg3m}-${s.fg3a}  •  Plotted: ${p.shots.length}`;
+
+        drawHalfCourtOnCanvas(ctx, x0, y0, cardW, cardH, p.shots, title, sub);
+      });
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${data.teamName.replace(/\s+/g, '_')}_${data.seasonName.replace(/[^a-zA-Z0-9_-]+/g, '_')}_season_report.jpg`;
+      a.click();
+      showToast('Season Box Score + All Player Shot Charts JPEG downloaded!', false);
+    }
+
+    function downloadSeasonCSV() {
+      const data = seasonAggregatedData || computeSeasonAggregation();
+      const headers = ['Season', 'StartDate', 'EndDate', 'Team', 'Number', 'Player', 'GP', 'PTS', 'PPG', 'FTM', 'FTA', '2PM', '2PA', '3PM', '3PA', 'FGM', 'FGA', 'FG%', 'OREB', 'DREB', 'REB', 'RPG', 'AST', 'APG', 'STL', 'BLK', 'TOV', 'PF', '+/-', 'EFF'];
+      const rows = [headers.join(',')];
+
+      data.players.forEach(p => {
+        const s = p.stats;
+        const gp = p.gp;
+        const pts = calculatePoints(s);
+        const ppg = gp > 0 ? (pts / gp).toFixed(1) : '0.0';
+        const reb = s.oreb + s.dreb;
+        const rpg = gp > 0 ? (reb / gp).toFixed(1) : '0.0';
+        const apg = gp > 0 ? (s.ast / gp).toFixed(1) : '0.0';
+        const fgm = s.fg2m + s.fg3m;
+        const fga = s.fg2a + s.fg3a;
+        const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(1) : '0.0';
+        const eff = calculateEFF(s);
+
+        rows.push([
+          `"${data.seasonName}"`,
+          `"${data.startDate}"`,
+          `"${data.endDate}"`,
+          `"${data.teamName}"`,
+          `"${p.number}"`,
+          `"${p.name}"`,
+          gp, pts, ppg, s.ftm, s.fta, s.fg2m, s.fg2a, s.fg3m, s.fg3a,
+          fgm, fga, fgPct, s.oreb, s.dreb, reb, rpg, s.ast, apg, s.stl, s.blk, s.tov, s.pf, (s.plusMinus || 0), eff
+        ].join(','));
+      });
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${data.teamName.replace(/\s+/g, '_')}_${data.seasonName.replace(/[^a-zA-Z0-9_-]+/g, '_')}_season_stats.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Season CSV downloaded!', false);
+    }
+
+    // =========================================================================
+    // SINGLE-GAME EXPORT & BACKUP
+    // =========================================================================
+
     function openExportModal() {
       const myScore = getTeamScore();
-      const dateLabel = formatDisplayDate(state.gameDate);
+      const gameDateText = formatDisplayDateFromISO(state.gameDate);
       const lines = [
-        `STAT MAD — ${state.team.name} (${myScore}) vs ${state.oppName} (${state.oppScore}) [${dateLabel} • ${formatPeriod(state.period)} @ ${formatVideoTime(state.videoSeconds)}]`,
+        `STAT MAD — ${state.team.name} (${myScore}) vs ${state.oppName} (${state.oppScore}) ${gameDateText ? `[${gameDateText}] ` : ''}[${formatPeriod(state.period)} @ ${formatVideoTime(state.videoSeconds)}]`,
         `========================================================================================`,
         `PLAYER                 PTS   1PT    2PT    3PT   FG%   REB  AST  STL  BLK  TOV   PF   +/-  EFF`
       ];
@@ -3064,7 +4156,7 @@
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 13px Inter, system-ui, sans-serif';
-      const dateLabel = formatDisplayDate(state.gameDate);
+      const dateLabel = formatDisplayDateFromISO(state.gameDate) || new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
       ctx.fillText(`STAT MAD BOX SCORE & SHOT CHART  •  ${formatPeriod(state.period)} (${formatVideoTime(state.videoSeconds)})  •  ${dateLabel}`, 42, 85);
 
       const cols = [
@@ -3102,6 +4194,7 @@
       ctx.stroke();
 
       let totals = createEmptyStats();
+
       players.forEach((p, idx) => {
         const y = headerHeight + (idx * rowHeight);
         if (idx % 2 === 1) {
@@ -3120,7 +4213,7 @@
         const eff = calculateEFF(s);
         const pm = s.plusMinus || 0;
 
-        const textY = y + 16;
+        const textY = y + 17;
         ctx.font = '700 14px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#f8fafc';
         ctx.textAlign = 'left';
@@ -3154,9 +4247,9 @@
         });
       });
 
-      const totY = headerHeight + (players.length * rowHeight) + 6;
+      const totY = headerHeight + (players.length * rowHeight) + 8;
       ctx.fillStyle = '#020617';
-      ctx.fillRect(24, totY, width - 48, 38);
+      ctx.fillRect(24, totY, width - 48, 40);
       ctx.strokeStyle = '#475569';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -3172,8 +4265,8 @@
       const totEff = calculateEFF(totals);
       const diff = totPts - state.oppScore;
 
-      const totTextY = totY + 24;
-      ctx.font = '900 13px Inter, system-ui, sans-serif';
+      const totTextY = totY + 25;
+      ctx.font = '900 14px Inter, system-ui, sans-serif';
       ctx.fillStyle = '#fbbf24';
       ctx.textAlign = 'left';
       ctx.fillText('TEAM TOTALS', cols[0].x, totTextY);
@@ -3205,49 +4298,128 @@
         ctx.fillText(v, c.x, totTextY);
       });
 
-      // All Players Shot Chart Section below Box Score
-      const chartY = tableBottom + 4;
-      const allShots = state.shots || [];
-      const madeCount = allShots.filter(s => s.made).length;
-      const missCount = allShots.length - madeCount;
-      const subSummary = `All Players Plotted Shots: ${madeCount}/${allShots.length} (${allShots.length > 0 ? Math.round((madeCount / allShots.length) * 100) : 0}%)   •   ● Made (${madeCount})   ✕ Missed (${missCount})`;
-
+      // Render Team Shot Chart & Shooting Summary Card below Box Score
+      const chartTop = tableBottom + 10;
+      const madeShotsCount = state.shots.filter(s => s.made).length;
+      const missedShotsCount = state.shots.length - madeShotsCount;
       drawHalfCourtOnCanvas(
         ctx,
         24,
-        chartY,
-        width - 48,
-        courtSectionHeight - 24,
-        allShots,
-        `${state.team.name} — ALL PLAYERS SHOT CHART`,
-        subSummary
+        chartTop,
+        420,
+        396,
+        state.shots,
+        `${state.team.name} — TEAM SHOT CHART`,
+        `${state.shots.length} Plotted Shots (${madeShotsCount} Made • ${missedShotsCount} Missed)`
       );
+
+      // Right side summary panel next to court chart
+      const summaryX = 464;
+      const summaryW = width - 488;
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(summaryX, chartTop, summaryW, 396);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(summaryX, chartTop, summaryW, 396);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 16px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TEAM SHOOTING & KEY NOTES', summaryX + 20, chartTop + 28);
+
+      // Shooting split boxes
+      const fg2Pct = totals.fg2a > 0 ? ((totals.fg2m / totals.fg2a) * 100).toFixed(1) + '%' : '0.0%';
+      const fg3Pct = totals.fg3a > 0 ? ((totals.fg3m / totals.fg3a) * 100).toFixed(1) + '%' : '0.0%';
+      const ftPct = totals.fta > 0 ? ((totals.ftm / totals.fta) * 100).toFixed(1) + '%' : '0.0%';
+
+      const splits = [
+        { label: 'TOTAL FG', val: `${totFgm}-${totFga} (${totFgPct === '-' ? '0.0%' : totFgPct})`, color: '#f8fafc' },
+        { label: '2-POINT FG', val: `${totals.fg2m}-${totals.fg2a} (${fg2Pct})`, color: '#6ee7b7' },
+        { label: '3-POINT FG', val: `${totals.fg3m}-${totals.fg3a} (${fg3Pct})`, color: '#fcd34d' },
+        { label: 'FREE THROWS', val: `${totals.ftm}-${totals.fta} (${ftPct})`, color: '#7dd3fc' }
+      ];
+
+      splits.forEach((sp, i) => {
+        const bx = summaryX + 20 + (i % 2) * ((summaryW - 56) / 2 + 16);
+        const by = chartTop + 48 + Math.floor(i / 2) * 68;
+        const bw = (summaryW - 56) / 2;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(bx, by, bw, 56);
+        ctx.strokeStyle = '#1e293b';
+        ctx.strokeRect(bx, by, bw, 56);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 11px Inter, system-ui, sans-serif';
+        ctx.fillText(sp.label, bx + 12, by + 20);
+
+        ctx.fillStyle = sp.color;
+        ctx.font = '800 16px Inter, system-ui, sans-serif';
+        ctx.fillText(sp.val, bx + 12, by + 42);
+      });
+
+      // Legend & Film Notes preview
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(summaryX + 26, chartTop + 206, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 12px Inter, system-ui, sans-serif';
+      ctx.fillText('Made Field Goal', summaryX + 38, chartTop + 210);
+
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(summaryX + 165, chartTop + 201);
+      ctx.lineTo(summaryX + 175, chartTop + 211);
+      ctx.moveTo(summaryX + 175, chartTop + 201);
+      ctx.lineTo(summaryX + 165, chartTop + 211);
+      ctx.stroke();
+      ctx.fillText('Missed Field Goal', summaryX + 183, chartTop + 210);
+
+      const recentNotes = (state.notes || []).slice(0, 4);
+      if (recentNotes.length > 0 || (state.generalNotes || '').trim()) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '800 11px Inter, system-ui, sans-serif';
+        ctx.fillText('FILM & COACHING NOTES', summaryX + 20, chartTop + 240);
+
+        let ny = chartTop + 262;
+        recentNotes.forEach(n => {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '600 12px Inter, system-ui, sans-serif';
+          const tag = n.playerTag ? ` (${n.playerTag})` : '';
+          ctx.fillText(`• [${n.periodLabel} ${n.videoTime}]${tag}: ${n.text}`.slice(0, 82), summaryX + 20, ny);
+          ny += 22;
+        });
+        if ((state.generalNotes || '').trim() && ny < chartTop + 375) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = 'italic 12px Inter, system-ui, sans-serif';
+          ctx.fillText(`Summary: ${(state.generalNotes || '').trim()}`.slice(0, 85), summaryX + 20, ny + 4);
+        }
+      }
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_boxscore_shotchart.jpg`;
+      a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_boxscore.jpg`;
       a.click();
-      showToast('Box Score + All Players Shot Chart JPEG downloaded', false);
+      showToast('Box Score + Shot Chart JPEG downloaded!', false);
     }
 
     function downloadAllPlayerShotChartsJPEG() {
       const players = state.team.players;
-      if (!players || players.length === 0) {
+      if (players.length === 0) {
         showToast('No players on roster to export shot charts.', false);
         return;
       }
 
-      const colsCount = players.length <= 2 ? Math.max(1, players.length) : 3;
+      const colsCount = 3;
       const rowsCount = Math.ceil(players.length / colsCount);
-      const cardW = 396;
-      const cardH = 400;
-      const gap = 18;
-      const margin = 24;
-      const headerHeight = 112;
-
-      const width = margin * 2 + (colsCount * cardW) + ((colsCount - 1) * gap);
-      const height = headerHeight + (rowsCount * cardH) + ((rowsCount - 1) * gap) + margin;
+      const cardW = 390;
+      const cardH = 380;
+      const gap = 20;
+      const headerH = 104;
+      const width = 24 * 2 + colsCount * cardW + (colsCount - 1) * gap;
+      const height = headerH + rowsCount * cardH + (rowsCount - 1) * gap + 28;
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -3260,26 +4432,23 @@
       ctx.fillStyle = state.team.color || '#f59e0b';
       ctx.fillRect(0, 0, width, 8);
 
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(margin, 22, width - margin * 2, 72);
-
       ctx.fillStyle = '#f8fafc';
-      ctx.font = '900 22px Inter, system-ui, sans-serif';
+      ctx.font = '900 24px Inter, system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`${state.team.name} — PLAYER SHOT CHARTS`, margin + 18, 56);
+      ctx.fillText(`${state.team.name} — PLAYER SHOT CHARTS`, 24, 48);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 13px Inter, system-ui, sans-serif';
-      const dateLabel = formatDisplayDate(state.gameDate);
-      ctx.fillText(`vs ${state.oppName} (${getTeamScore()}-${state.oppScore})  •  ${formatPeriod(state.period)}  •  ${dateLabel}  •  ● Made   ✕ Missed`, margin + 18, 78);
+      const dateLabel = formatDisplayDateFromISO(state.gameDate) || new Date().toLocaleDateString();
+      ctx.fillText(`vs ${state.oppName} (${getTeamScore()} - ${state.oppScore})  •  ${formatPeriod(state.period)} (${formatVideoTime(state.videoSeconds)})  •  ${dateLabel}`, 24, 72);
 
       players.forEach((p, idx) => {
         const r = Math.floor(idx / colsCount);
         const c = idx % colsCount;
-        const x0 = margin + c * (cardW + gap);
-        const y0 = headerHeight + r * (cardH + gap);
+        const x0 = 24 + c * (cardW + gap);
+        const y0 = headerH + r * (cardH + gap);
 
-        const pShots = (state.shots || []).filter(sh => sh.playerId === p.id);
+        const pShots = state.shots.filter(sh => sh.playerId === p.id);
         const s = p.stats;
         const pts = calculatePoints(s);
         const fgm = s.fg2m + s.fg3m;
@@ -3296,21 +4465,19 @@
       a.href = dataUrl;
       a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_player_shot_charts.jpg`;
       a.click();
-      showToast('Combined Player Shot Charts JPEG downloaded', false);
+      showToast('All Player Shot Charts JPEG downloaded!', false);
     }
 
     function copyBoxScoreText() {
       const textarea = document.getElementById('export-preview-text');
       textarea.select();
-      textarea.setSelectionRange(0, 99999);
       document.execCommand('copy');
       showToast('Box score copied to clipboard!', false);
     }
 
     function downloadCSV() {
-      const headers = ['Date', 'Team', 'Number', 'Player', 'PTS', 'FTM', 'FTA', '2PM', '2PA', '3PM', '3PA', 'FGM', 'FGA', 'FG%', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', '+/-', 'EFF'];
+      const headers = ['Date', 'Team', 'Opponent', 'Number', 'Player', 'PTS', 'FTM', 'FTA', '2PM', '2PA', '3PM', '3PA', 'FGM', 'FGA', 'FG%', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', '+/-', 'EFF'];
       const rows = [headers.join(',')];
-      const gameDateVal = state.gameDate || getTodayDateStr();
 
       state.team.players.forEach(p => {
         const s = p.stats;
@@ -3322,8 +4489,9 @@
         const eff = calculateEFF(s);
 
         rows.push([
-          `"${gameDateVal}"`,
+          `"${state.gameDate || ''}"`,
           `"${state.team.name}"`,
+          `"${state.oppName}"`,
           `"${p.number}"`,
           `"${p.name}"`,
           pts, s.ftm, s.fta, s.fg2m, s.fg2a, s.fg3m, s.fg3a,
@@ -3338,7 +4506,19 @@
       a.download = `${state.team.name.replace(/\s+/g, '_')}_vs_${state.oppName.replace(/\s+/g, '_')}_stats.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('CSV file downloaded!', false);
+      showToast('CSV exported!', false);
+    }
+
+    function buildFullBackupPayload() {
+      return {
+        backupVersion: 2,
+        app: 'Stat Mad',
+        exportedAt: new Date().toISOString(),
+        activeGame: state,
+        savedTeams: savedTeams,
+        gameHistory: gameHistory,
+        seasonConfig: seasonConfig
+      };
     }
 
     function downloadJSONSession() {
@@ -3346,129 +4526,112 @@
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const stamp = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `stat_mad_full_backup_${stamp}.json`;
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      a.download = `statmad_full_backup_${dateSlug}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Full backup downloaded (.json)!', false);
-    }
-
-    function buildFullBackupPayload() {
-      return {
-        app: 'Stat Mad',
-        version: 3,
-        exportedAt: new Date().toISOString(),
-        currentSession: state,
-        savedTeams: savedTeams,
-        gameHistory: gameHistory
-      };
+      showToast('Full backup JSON downloaded!', false);
     }
 
     function openBackupModal() {
       document.getElementById('backup-teams-count').textContent = savedTeams.length;
       document.getElementById('backup-games-count').textContent = gameHistory.length;
-      document.getElementById('backup-events-count').textContent = state.events.length;
+      document.getElementById('backup-events-count').textContent = (state.events || []).length;
       document.getElementById('backup-paste-textarea').value = '';
       openModal('backup-modal');
     }
 
     function copyFullBackupToClipboard() {
-      const jsonStr = JSON.stringify(buildFullBackupPayload());
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(jsonStr).then(() => {
-          showToast('Full backup copied to clipboard!', false);
-        }).catch(() => {
-          fallbackCopyText(jsonStr);
-        });
-      } else {
-        fallbackCopyText(jsonStr);
-      }
-    }
-
-    function fallbackCopyText(text) {
-      const ta = document.getElementById('backup-paste-textarea');
-      ta.value = text;
-      ta.select();
-      ta.setSelectionRange(0, 999999);
+      const payload = buildFullBackupPayload();
+      const textArea = document.getElementById('backup-paste-textarea');
+      textArea.value = JSON.stringify(payload);
+      textArea.select();
       document.execCommand('copy');
       showToast('Full backup copied to clipboard!', false);
     }
 
-    function applyFullBackupObject(parsed, mergeExisting = true) {
-      const importedState = parsed && parsed.currentSession ? parsed.currentSession : parsed;
-      const hasValidSession = importedState && importedState.team && Array.isArray(importedState.team.players);
-      const hasTeams = Array.isArray(parsed?.savedTeams);
-      const hasHistory = Array.isArray(parsed?.gameHistory);
-
-      if (!hasValidSession && !hasTeams && !hasHistory) {
-        showToast('Invalid backup format.', false);
-        return false;
+    function applyRestoredBackupData(parsed, mergeMode) {
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Invalid backup format');
       }
 
-      if (hasTeams) {
-        const cleanTeams = parsed.savedTeams.filter(t => t && !String(t.id || '').startsWith('preset_'));
-        if (mergeExisting) {
-          cleanTeams.forEach(incoming => {
-            const existingIdx = savedTeams.findIndex(t => t.id === incoming.id || t.name.toLowerCase() === String(incoming.name || '').toLowerCase());
-            if (existingIdx !== -1) {
-              savedTeams[existingIdx] = incoming;
-            } else {
-              savedTeams.push(incoming);
+      const incomingGame = parsed.activeGame ? parsed.activeGame : (parsed.team ? parsed : null);
+      const incomingTeams = Array.isArray(parsed.savedTeams) ? parsed.savedTeams : [];
+      const incomingHistory = Array.isArray(parsed.gameHistory) ? parsed.gameHistory : [];
+      const incomingSeasonCfg = parsed.seasonConfig && typeof parsed.seasonConfig === 'object' ? parsed.seasonConfig : null;
+
+      if (!incomingGame && incomingTeams.length === 0 && incomingHistory.length === 0) {
+        throw new Error('No Stat Mad data found in backup');
+      }
+
+      if (incomingTeams.length > 0) {
+        if (mergeMode) {
+          const existingIds = new Set(savedTeams.map(t => t.id));
+          incomingTeams.forEach(t => {
+            if (t && t.id && !existingIds.has(t.id)) {
+              savedTeams.push(t);
+              existingIds.add(t.id);
             }
           });
         } else {
-          savedTeams = cleanTeams;
+          savedTeams = incomingTeams;
         }
         persistSavedTeams();
       }
 
-      if (hasHistory) {
-        if (mergeExisting) {
-          parsed.gameHistory.forEach(incomingGame => {
-            if (incomingGame && !gameHistory.some(g => g.id === incomingGame.id)) {
-              gameHistory.push(incomingGame);
+      if (incomingHistory.length > 0) {
+        if (mergeMode) {
+          const existingGameIds = new Set(gameHistory.map(g => g.id));
+          incomingHistory.forEach(g => {
+            if (g && g.id && !existingGameIds.has(g.id)) {
+              gameHistory.push(g);
+              existingGameIds.add(g.id);
             }
           });
-          gameHistory.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
         } else {
-          gameHistory = parsed.gameHistory;
+          gameHistory = incomingHistory;
         }
         persistGameHistory();
       }
 
-      if (hasValidSession) {
-        if (!Array.isArray(importedState.notes)) importedState.notes = [];
-        if (typeof importedState.generalNotes !== 'string') importedState.generalNotes = '';
-        if (!importedState.gameDate) importedState.gameDate = getTodayDateStr();
-        importedState.team.players.forEach(pl => {
+      if (incomingSeasonCfg) {
+        seasonConfig = { ...seasonConfig, ...incomingSeasonCfg };
+        persistSeasonConfig();
+      }
+
+      if (incomingGame && incomingGame.team && Array.isArray(incomingGame.team.players)) {
+        if (!Array.isArray(incomingGame.notes)) incomingGame.notes = [];
+        if (typeof incomingGame.generalNotes !== 'string') incomingGame.generalNotes = '';
+        if (!incomingGame.gameDate || !/^\d{4}-\d{2}-\d{2}$/.test(incomingGame.gameDate)) {
+          incomingGame.gameDate = getTodayDateStr();
+        }
+        incomingGame.team.players.forEach(pl => {
           if (typeof pl.stats?.plusMinus !== 'number') {
             pl.stats.plusMinus = 0;
           }
         });
-        state = importedState;
-        ui.selectedPlayerId = state.team.players.find(p => p.onCourt)?.id || state.team.players[0]?.id || null;
+        state = incomingGame;
+        ui.selectedPlayerId = state.team.players[0]?.id || null;
         saveState();
       }
 
       renderAll();
-      return true;
     }
 
     function handleBackupFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-      const merge = document.getElementById('backup-merge-chk')?.checked ?? true;
+      const mergeMode = document.getElementById('backup-merge-chk')?.checked ?? true;
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (applyFullBackupObject(parsed, merge)) {
-            closeModal('backup-modal');
-            showToast('Full backup restored successfully!', false);
-          }
+          applyRestoredBackupData(parsed, mergeMode);
+          closeModal('backup-modal');
+          showToast('Backup restored successfully!', false);
         } catch (err) {
-          showToast('Error reading backup JSON file.', false);
+          showToast('Invalid backup file.', false);
         }
       };
       reader.readAsText(file);
@@ -3481,15 +4644,14 @@
         showToast('Paste backup JSON text first.', false);
         return;
       }
-      const merge = document.getElementById('backup-merge-chk')?.checked ?? true;
+      const mergeMode = document.getElementById('backup-merge-chk')?.checked ?? true;
       try {
         const parsed = JSON.parse(raw);
-        if (applyFullBackupObject(parsed, merge)) {
-          closeModal('backup-modal');
-          showToast('Full backup restored from text!', false);
-        }
+        applyRestoredBackupData(parsed, mergeMode);
+        closeModal('backup-modal');
+        showToast('Backup restored from pasted text!', false);
       } catch (err) {
-        showToast('Invalid JSON text — check paste and try again.', false);
+        showToast('Could not parse backup text.', false);
       }
     }
 
@@ -3500,15 +4662,15 @@
       reader.onload = function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (applyFullBackupObject(parsed, true)) {
-            closeModal('export-modal');
-            showToast('Session & backup imported successfully!', false);
-          }
+          applyRestoredBackupData(parsed, true);
+          closeModal('export-modal');
+          showToast('Session & backup loaded!', false);
         } catch (err) {
-          showToast('Error reading JSON file.', false);
+          showToast('Invalid JSON file.', false);
         }
       };
       reader.readAsText(file);
+      event.target.value = '';
     }
 
     function openResetModal() {
@@ -3520,7 +4682,6 @@
         clearInterval(timerInterval);
         timerInterval = null;
       }
-
       if (keepRoster) {
         state.period = 1;
         state.videoSeconds = 0;
@@ -3537,117 +4698,87 @@
         state = createInitialState();
         ui.selectedPlayerId = null;
       }
-
       ui.pendingStat = null;
       saveState();
       closeModal('reset-modal');
       renderAll();
-      showToast(keepRoster ? 'Stats cleared, roster kept.' : 'Reset to blank slate.', false);
+      showToast(keepRoster ? 'Game stats cleared (roster kept)' : 'All game data reset', false);
     }
 
     function showToast(message, showUndo) {
       const banner = document.getElementById('toast-banner');
-      const textEl = document.getElementById('toast-text');
+      const text = document.getElementById('toast-text');
       const undoBtn = document.getElementById('toast-undo-btn');
 
-      textEl.textContent = message;
+      text.textContent = message;
       undoBtn.classList.toggle('hidden', !showUndo);
       banner.classList.remove('hidden');
       banner.classList.add('flex');
 
-      if (toastTimeout) clearTimeout(toastTimeout);
+      clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
         banner.classList.add('hidden');
         banner.classList.remove('flex');
-      }, 3200);
+      }, 3000);
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
 
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); handleStatClick('FT_MISS'); return; }
+      if (e.shiftKey && e.code === 'Digit2') { e.preventDefault(); handleStatClick('2PT_MISS'); return; }
+      if (e.shiftKey && e.code === 'Digit3') { e.preventDefault(); handleStatClick('3PT_MISS'); return; }
+
+      if (!e.shiftKey) {
+        if (key === '1') { e.preventDefault(); handleStatClick('FTM'); }
+        else if (key === '2') { e.preventDefault(); handleStatClick('2PM'); }
+        else if (key === '3') { e.preventDefault(); handleStatClick('3PM'); }
+        else if (key === 'r') { e.preventDefault(); handleStatClick('DREB'); }
+        else if (key === 'o') { e.preventDefault(); handleStatClick('OREB'); }
+        else if (key === 'a') { e.preventDefault(); handleStatClick('AST'); }
+        else if (key === 's') { e.preventDefault(); handleStatClick('STL'); }
+        else if (key === 'b') { e.preventDefault(); handleStatClick('BLK'); }
+        else if (key === 't') { e.preventDefault(); handleStatClick('TOV'); }
+        else if (key === 'f') { e.preventDefault(); handleStatClick('PF'); }
+        else if (key === 'z') { e.preventDefault(); undoLastAction(); }
+      }
+    });
+
     window.addEventListener('resize', () => {
       setMobileNav(ui.mobileNav);
-      setBottomTab(ui.bottomTab);
       setEntryMode(ui.entryMode);
+      setBottomTab(ui.bottomTab);
       if (window.innerWidth >= 1024) {
-        const form = document.getElementById('quick-pad-note-form');
-        if (form) {
-          form.classList.remove('hidden');
-          form.classList.add('flex');
-        }
-      } else {
+        document.body.classList.remove('quick-note-active');
+      } else if (!ui.quickNoteExpanded) {
         collapseQuickNoteBar();
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-
-      const key = e.key.toLowerCase();
-      if (key === '1') {
-        e.preventDefault();
-        handleStatClick(e.shiftKey ? 'FT_MISS' : 'FTM');
-      } else if (key === '2') {
-        e.preventDefault();
-        handleStatClick(e.shiftKey ? '2PT_MISS' : '2PM');
-      } else if (key === '3') {
-        e.preventDefault();
-        handleStatClick(e.shiftKey ? '3PT_MISS' : '3PM');
-      } else if (key === 'r') {
-        e.preventDefault();
-        handleStatClick('DREB');
-      } else if (key === 'o') {
-        e.preventDefault();
-        handleStatClick('OREB');
-      } else if (key === 'a') {
-        e.preventDefault();
-        handleStatClick('AST');
-      } else if (key === 's') {
-        e.preventDefault();
-        handleStatClick('STL');
-      } else if (key === 'b') {
-        e.preventDefault();
-        handleStatClick('BLK');
-      } else if (key === 't') {
-        e.preventDefault();
-        handleStatClick('TOV');
-      } else if (key === 'f') {
-        e.preventDefault();
-        handleStatClick('PF');
-      } else if (key === 'z') {
-        e.preventDefault();
-        undoLastAction();
-      }
-    });
-
-    function initApp() {
-      if (window.__statMadInitialized) return;
-      window.__statMadInitialized = true;
+    window.addEventListener('DOMContentLoaded', () => {
       loadSavedTeams();
       loadGameHistory();
+      loadSeasonConfig();
       loadState();
-      const initialPlayer = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
-      if (initialPlayer) {
-        ui.selectedPlayerId = initialPlayer.id;
-      }
-      if (window.innerWidth < 1024) {
-        setMobileNav('live');
-        setMobileBoxView('cards');
+      if (!ui.selectedPlayerId && state.team.players.length > 0) {
+        const firstActive = state.team.players.find(pl => pl.onCourt) || state.team.players[0];
+        ui.selectedPlayerId = firstActive.id;
       }
       renderAll();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initApp);
-    } else {
-      initApp();
-    }
-    window.addEventListener('load', initApp);
+      setMobileNav('live');
+      setEntryMode('buttons');
+      setBottomTab('boxscore');
+    });
   </script>
 </body>
 </html>
