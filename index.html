@@ -409,14 +409,14 @@
           <!-- MODE 1: STAT BUTTONS PAD -->
           <div id="stat-buttons-view" class="lg:col-span-7 flex-1 flex flex-col justify-between gap-1.5 sm:gap-2 pt-1.5 sm:pt-2.5 min-h-0">
 
-            <!-- QUICK "ASSIST + MAKE" LINKING STRIP (AUTO-DISMISSES AFTER 8s) -->
-            <div id="assist-link-bar" class="hidden shrink-0 bg-teal-950/90 border border-teal-500/50 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-lg">
+            <!-- INLINE QUICK "ASSIST + MAKE" LINKING STRIP (SYNCED WITH FLOATING POPUP) -->
+            <div id="assist-link-bar" class="hidden shrink-0 bg-emerald-950/95 border border-emerald-400/70 rounded-xl px-2.5 py-1.5 items-center justify-between gap-2 shadow-lg">
               <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-                <span id="assist-link-label" class="text-[10px] font-extrabold uppercase tracking-wider text-teal-300 shrink-0">Assisted by:</span>
+                <span id="assist-link-label" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 shrink-0">Assisted by:</span>
                 <div id="assist-link-players" class="flex items-center gap-1 shrink-0"></div>
               </div>
               <button type="button" onclick="dismissAssistLinkBar()" title="Dismiss"
-                      class="shrink-0 w-5 h-5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white text-[11px] font-bold flex items-center justify-center">
+                      class="shrink-0 w-5 h-5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white text-[11px] font-bold flex items-center justify-center">
                 ✕
               </button>
             </div>
@@ -766,6 +766,22 @@
     <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
     <span id="toast-text">Stat recorded</span>
     <button type="button" id="toast-undo-btn" onclick="undoLastAction()" class="ml-1 text-amber-400 hover:underline font-bold">Undo</button>
+  </div>
+
+  <!-- FLOATING HIGH-VISIBILITY QUICK "ASSIST + MAKE" POPUP (ALWAYS VISIBLE ON MOBILE & DESKTOP, INCLUDING COURT VIEW) -->
+  <div id="assist-floating-popup"
+       class="fixed inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 bottom-16 lg:bottom-6 z-50 hidden max-w-xl w-auto sm:w-[92vw] bg-slate-900/95 backdrop-blur-md border-2 border-emerald-400 rounded-2xl px-3 py-2.5 shadow-2xl shadow-emerald-950/70">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+        <span id="assist-floating-label" class="text-xs font-black uppercase tracking-wide text-amber-300 truncate">+2 Made — Assisted by:</span>
+      </div>
+      <button type="button" onclick="dismissAssistLinkBar()" title="No Assist / Dismiss"
+              class="shrink-0 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 hover:text-white">
+        No Assist ✕
+      </button>
+    </div>
+    <div id="assist-floating-players" class="flex flex-wrap items-center gap-1.5"></div>
   </div>
 
   <!-- NEW GAME MODAL (WITH OPPOSITION NAME & DATE OF GAME) -->
@@ -1795,6 +1811,7 @@
       renderBoxScore();
       renderPlayByPlay();
       renderNotes();
+      renderAssistPrompt();
     }
 
     function calculatePoints(s) {
@@ -2620,7 +2637,7 @@
       saveState();
       renderAll();
 
-      // Upgrade 2: Trigger non-blocking quick "Assist + Make" bar on made 2PT or 3PT
+      // Trigger Quick "Assist + Make" prompt on made 2PT or 3PT (both stat pad & shot chart)
       if (statCode === '2PM' || statCode === '3PM') {
         showAssistLinkBar(eventId, playerId, statCode);
       } else {
@@ -2635,51 +2652,94 @@
     }
 
     function showAssistLinkBar(makeEventId, scorerId, statCode) {
-      const bar = document.getElementById('assist-link-bar');
-      const playersContainer = document.getElementById('assist-link-players');
-      const labelEl = document.getElementById('assist-link-label');
-      if (!bar || !playersContainer) return;
-
-      const onCourtTeammates = state.team.players.filter(pl => pl.onCourt && pl.id !== scorerId);
-      if (onCourtTeammates.length === 0) {
-        dismissAssistLinkBar();
-        return;
-      }
-
       ui.pendingAssistMakeEventId = makeEventId;
       ui.pendingAssistScorerId = scorerId;
+      ui.pendingAssistStatCode = statCode;
 
-      if (labelEl) {
-        labelEl.textContent = `${statCode === '3PM' ? '+3' : '+2'} Assisted by:`;
-      }
-
-      playersContainer.innerHTML = onCourtTeammates.map(tm => {
-        const numTxt = tm.number && tm.number !== '-' ? `#${tm.number} ` : '';
-        return `
-          <button type="button" onclick="linkAssistToMake('${tm.id}')"
-                  class="px-2 py-1 rounded-lg bg-teal-500/25 hover:bg-teal-500 hover:text-slate-950 border border-teal-400/50 text-teal-100 text-[11px] font-extrabold transition whitespace-nowrap">
-            ${escapeHtml(numTxt + tm.name.split(' ')[0])}
-          </button>
-        `;
-      }).join('');
-
-      bar.classList.remove('hidden');
-      bar.classList.add('flex');
+      renderAssistPrompt();
 
       clearTimeout(assistBarTimeout);
       assistBarTimeout = setTimeout(() => {
         dismissAssistLinkBar();
-      }, 8000);
+      }, 10000);
+    }
+
+    function renderAssistPrompt() {
+      const bar = document.getElementById('assist-link-bar');
+      const playersContainer = document.getElementById('assist-link-players');
+      const labelEl = document.getElementById('assist-link-label');
+
+      const floatPopup = document.getElementById('assist-floating-popup');
+      const floatPlayers = document.getElementById('assist-floating-players');
+      const floatLabel = document.getElementById('assist-floating-label');
+
+      if (!ui.pendingAssistMakeEventId || !ui.pendingAssistScorerId) {
+        if (bar) {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+        }
+        if (floatPopup) {
+          floatPopup.classList.add('hidden');
+        }
+        return;
+      }
+
+      const scorer = findPlayer(ui.pendingAssistScorerId);
+      const scorerName = scorer ? `#${scorer.number} ${scorer.name.split(' ')[0]}` : 'Bucket';
+      const ptsTag = ui.pendingAssistStatCode === '3PM' ? '+3' : '+2';
+
+      // Prefer other players on court; fall back to all other players on the roster
+      let teammates = state.team.players.filter(pl => pl.onCourt && pl.id !== ui.pendingAssistScorerId);
+      if (teammates.length === 0) {
+        teammates = state.team.players.filter(pl => pl.id !== ui.pendingAssistScorerId);
+      }
+
+      const inlineTitle = `${ptsTag} (${scorerName}) Assisted by:`;
+      const floatTitle = `${ptsTag} ${scorerName} — Assisted by:`;
+
+      if (labelEl) labelEl.textContent = inlineTitle;
+      if (floatLabel) floatLabel.textContent = floatTitle;
+
+      let pillsHTML = '';
+      if (teammates.length === 0) {
+        pillsHTML = `<span class="text-[11px] text-slate-300 italic">Add teammates to roster to link assists</span>`;
+      } else {
+        pillsHTML = teammates.map(tm => {
+          const numTxt = tm.number && tm.number !== '-' ? `#${tm.number} ` : '';
+          return `
+            <button type="button" onclick="linkAssistToMake('${tm.id}')"
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 text-xs font-black shadow-sm transition whitespace-nowrap">
+              ${escapeHtml(numTxt + tm.name)}
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (playersContainer) playersContainer.innerHTML = pillsHTML;
+      if (floatPlayers) floatPlayers.innerHTML = pillsHTML;
+
+      if (bar) {
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+      }
+      if (floatPopup) {
+        floatPopup.classList.remove('hidden');
+      }
     }
 
     function dismissAssistLinkBar() {
       ui.pendingAssistMakeEventId = null;
       ui.pendingAssistScorerId = null;
+      ui.pendingAssistStatCode = null;
       clearTimeout(assistBarTimeout);
       const bar = document.getElementById('assist-link-bar');
       if (bar) {
         bar.classList.add('hidden');
         bar.classList.remove('flex');
+      }
+      const floatPopup = document.getElementById('assist-floating-popup');
+      if (floatPopup) {
+        floatPopup.classList.add('hidden');
       }
     }
 
@@ -2962,14 +3022,18 @@
     }
 
     /* =====================================================================
-       UPGRADE 1: 5-ZONE COURT CLASSIFICATION & HEATMAP OVERLAY ENGINE
+       UPGRADE 1: 7-ZONE COURT CLASSIFICATION & HEATMAP OVERLAY ENGINE
+       (Paint, Mid-Range, Left Corner 3, Right Corner 3,
+        Left Arc 3, Top Arc 3, Right Arc 3)
        ===================================================================== */
     const COURT_ZONES = [
       { id: 'PAINT', label: 'Paint', shortLabel: 'Paint', lx: 250, ly: 112 },
-      { id: 'MID', label: 'Mid-Range', shortLabel: 'Mid', lx: 250, ly: 245 },
-      { id: 'LC3', label: 'Left Corner 3', shortLabel: 'L-Cor 3', lx: 25, ly: 60 },
-      { id: 'RC3', label: 'Right Corner 3', shortLabel: 'R-Cor 3', lx: 475, ly: 60 },
-      { id: 'AB3', label: 'Above Break 3', shortLabel: 'Arc 3', lx: 250, ly: 355 }
+      { id: 'MID', label: 'Mid-Range', shortLabel: 'Mid', lx: 250, ly: 238 },
+      { id: 'LC3', label: 'Left Corner 3', shortLabel: 'L-Cor 3', lx: 25, ly: 52 },
+      { id: 'RC3', label: 'Right Corner 3', shortLabel: 'R-Cor 3', lx: 475, ly: 52 },
+      { id: 'LA3', label: 'Left Arc 3', shortLabel: 'L-Arc 3', lx: 92, ly: 245 },
+      { id: 'TA3', label: 'Top Arc 3', shortLabel: 'Top 3', lx: 250, ly: 355 },
+      { id: 'RA3', label: 'Right Arc 3', shortLabel: 'R-Arc 3', lx: 408, ly: 245 }
     ];
 
     function classifyShotZone(sh) {
@@ -2985,7 +3049,10 @@
       if (isThree) {
         if (y <= 115 && x < 250) return 'LC3';
         if (y <= 115 && x >= 250) return 'RC3';
-        return 'AB3';
+        // Divide Above-the-Break 3 into 3 angular/horizontal sectors: Left Arc 3, Top Arc 3, Right Arc 3
+        if (x < 185) return 'LA3';
+        if (x > 315) return 'RA3';
+        return 'TA3';
       }
 
       // Paint / Restricted Key: x in [170, 330], y in [10, 200]
@@ -3059,16 +3126,25 @@
       const cMid = getZoneHeatColors(zStats.MID, false);
       const cLc3 = getZoneHeatColors(zStats.LC3, true);
       const cRc3 = getZoneHeatColors(zStats.RC3, true);
-      const cAb3 = getZoneHeatColors(zStats.AB3, true);
+      const cLa3 = getZoneHeatColors(zStats.LA3, true);
+      const cTa3 = getZoneHeatColors(zStats.TA3, true);
+      const cRa3 = getZoneHeatColors(zStats.RA3, true);
 
-      // SVG geometry paths covering the 5 zones on the 500x470 half court
+      // SVG geometry paths covering the 7 zones on the 500x470 half court
       const shapes = `
         <!-- Left Corner 3 -->
         <rect x="10" y="10" width="30" height="80" fill="${cLc3.fill}" />
         <!-- Right Corner 3 -->
         <rect x="460" y="10" width="30" height="80" fill="${cRc3.fill}" />
-        <!-- Above the Break 3 -->
-        <path d="M 10 90 L 40 90 A 210 210 0 0 0 460 90 L 490 90 L 490 460 L 10 460 Z" fill="${cAb3.fill}" />
+        <!-- Left Arc 3 (x: 10..185, y: 90..460) -->
+        <path d="M 10 90 L 40 90 A 210 210 0 0 0 185 289.7 L 185 460 L 10 460 Z" fill="${cLa3.fill}" />
+        <!-- Top Arc 3 (x: 185..315, y: 289.7..460) -->
+        <path d="M 185 289.7 A 210 210 0 0 0 315 289.7 L 315 460 L 185 460 Z" fill="${cTa3.fill}" />
+        <!-- Right Arc 3 (x: 315..490, y: 90..460) -->
+        <path d="M 315 289.7 A 210 210 0 0 0 460 90 L 490 90 L 490 460 L 315 460 Z" fill="${cRa3.fill}" />
+        <!-- Sector Divider Lines on Arc 3 -->
+        <line x1="185" y1="289.7" x2="185" y2="460" stroke="rgba(226, 232, 240, 0.28)" stroke-width="1.5" stroke-dasharray="5,5" />
+        <line x1="315" y1="289.7" x2="315" y2="460" stroke="rgba(226, 232, 240, 0.28)" stroke-width="1.5" stroke-dasharray="5,5" />
         <!-- Mid-Range (2PT area outside key) -->
         <path d="M 40 10 L 170 10 L 170 200 L 330 200 L 330 10 L 460 10 L 460 90 A 210 210 0 0 1 40 90 Z" fill="${cMid.fill}" />
         <!-- Paint / Restricted Area -->
@@ -3077,20 +3153,20 @@
 
       const labels = COURT_ZONES.map(z => {
         const st = zStats[z.id];
-        const isThree = z.id === 'LC3' || z.id === 'RC3' || z.id === 'AB3';
+        const isThree = z.id === 'LC3' || z.id === 'RC3' || z.id === 'LA3' || z.id === 'TA3' || z.id === 'RA3';
         const col = getZoneHeatColors(st, isThree);
         const pctTxt = st.att > 0 ? `${st.pct}%` : '-';
         const subTxt = `${st.made}/${st.att}`;
-        const boxW = (z.id === 'LC3' || z.id === 'RC3') ? 36 : 64;
-        const boxH = 28;
+        const boxW = (z.id === 'LC3' || z.id === 'RC3') ? 34 : 58;
+        const boxH = 26;
         return `
           <g pointer-events="none">
             <rect x="${z.lx - boxW / 2}" y="${z.ly - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"
                   fill="${col.badgeBg}" stroke="${col.stroke}" stroke-width="1.2" />
-            <text x="${z.lx}" y="${z.ly - 2}" text-anchor="middle" fill="${col.textColor}"
-                  font-size="10" font-weight="800" font-family="Inter, sans-serif">${pctTxt}</text>
+            <text x="${z.lx}" y="${z.ly - 1.5}" text-anchor="middle" fill="${col.textColor}"
+                  font-size="9.5" font-weight="800" font-family="Inter, sans-serif">${pctTxt}</text>
             <text x="${z.lx}" y="${z.ly + 9}" text-anchor="middle" fill="#e2e8f0"
-                  font-size="8.5" font-weight="700" font-family="Inter, sans-serif">${subTxt}</text>
+                  font-size="8" font-weight="700" font-family="Inter, sans-serif">${subTxt}</text>
           </g>
         `;
       }).join('');
@@ -3103,7 +3179,7 @@
       return COURT_ZONES.map(z => {
         const st = zStats[z.id];
         const pctTxt = st.att > 0 ? `${st.pct}%` : '-';
-        const isThree = z.id === 'LC3' || z.id === 'RC3' || z.id === 'AB3';
+        const isThree = z.id === 'LC3' || z.id === 'RC3' || z.id === 'LA3' || z.id === 'TA3' || z.id === 'RA3';
         let pctColor = 'text-slate-400';
         if (st.att > 0) {
           const hot = isThree ? 38 : 52;
@@ -3212,6 +3288,7 @@
 
       const liveZoneBar = document.getElementById('live-zone-splits-bar');
       if (liveZoneBar) {
+        liveZoneBar.className = 'shrink-0 w-full grid grid-cols-4 sm:grid-cols-7 gap-1 mt-1.5 text-center text-[9px] tabular-nums';
         liveZoneBar.innerHTML = renderZoneSplitsHTML(visibleShots);
       }
 
@@ -4432,6 +4509,7 @@
 
       const seasonZoneBar = document.getElementById('season-zone-splits-bar');
       if (seasonZoneBar) {
+        seasonZoneBar.className = 'grid grid-cols-4 sm:grid-cols-7 gap-1 mt-1.5 text-center text-[9px] tabular-nums';
         seasonZoneBar.innerHTML = renderZoneSplitsHTML(activeShots);
       }
 
@@ -5297,9 +5375,13 @@
       const madeAllSeason = ds.allSeasonShots.filter(s => s.made).length;
       const pctPlottedAll = ds.allSeasonShots.length > 0 ? ((madeAllSeason / ds.allSeasonShots.length) * 100).toFixed(1) + '%' : '-';
       const zStatsSeason = computeZoneStats(ds.allSeasonShots);
-      const zoneLineSummary = COURT_ZONES.map(z => {
-        const st = zStatsSeason[z.id];
-        return `${z.shortLabel}: ${st.made}/${st.att} (${st.att > 0 ? st.pct + '%' : '-'})`;
+      const zoneLine1 = ['PAINT', 'MID', 'LC3', 'RC3'].map(id => {
+        const st = zStatsSeason[id];
+        return `${st.shortLabel}: ${st.made}/${st.att} (${st.att > 0 ? st.pct + '%' : '-'})`;
+      }).join(' • ');
+      const zoneLine2 = ['LA3', 'TA3', 'RA3'].map(id => {
+        const st = zStatsSeason[id];
+        return `${st.shortLabel}: ${st.made}/${st.att} (${st.att > 0 ? st.pct + '%' : '-'})`;
       }).join(' • ');
 
       drawHalfCourtOnCanvas(
@@ -5310,7 +5392,7 @@
         828,
         ds.allSeasonShots,
         `${ds.teamName} — COMBINED TEAM SHOT MAP (ALL PLAYERS)`,
-        `Plotted: ${madeAllSeason}/${ds.allSeasonShots.length} (${pctPlottedAll})  •  ${zoneLineSummary}`
+        `Plotted: ${madeAllSeason}/${ds.allSeasonShots.length} (${pctPlottedAll})  •  ${zoneLine1}  |  ${zoneLine2}`
       );
 
       // Right-hand Shooting Splits Breakdown Panel
