@@ -1283,11 +1283,7 @@
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">1. Create Backup</span>
           <span id="backup-modal-status-text" class="text-[10px] font-bold text-slate-400"></span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button type="button" onclick="quickShareOrDownloadBackup()"
-                  class="px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
-            <span>⚡ 1-Tap Share / Backup</span>
-          </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" onclick="downloadJSONSession()"
                   class="px-3 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
             <span>⬇ Download (.json)</span>
@@ -5900,31 +5896,6 @@
       if (pasteEl) pasteEl.value = '';
       renderBackupReminderBadge();
       openModal('backup-modal');
-    }
-
-    async function quickShareOrDownloadBackup() {
-      const payload = buildFullBackupPayload();
-      const jsonStr = JSON.stringify(payload, null, 2);
-      const dateTag = new Date().toISOString().slice(0, 10);
-      const fileName = `statmad_full_backup_${dateTag}.json`;
-
-      try {
-        const file = new File([jsonStr], fileName, { type: 'application/json' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: 'Stat Mad Full Backup',
-            text: `Stat Mad backup (${savedTeams.length} teams, ${gameHistory.length} games)`,
-            files: [file]
-          });
-          markBackupCompleted();
-          showToast('Backup shared & reminder reset!', false);
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-
-      downloadJSONSession();
     }
 
     function copyFullBackupToClipboard() {
