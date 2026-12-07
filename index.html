@@ -586,7 +586,7 @@
             </div>
 
             <div class="flex-1 min-h-0 w-full flex items-center justify-center">
-              <div class="relative h-full max-h-[300px] lg:max-h-[275px] aspect-[500/470] max-w-full bg-slate-950 border border-slate-800 rounded-2xl p-1.5 shadow-inner flex items-center justify-center">
+              <div class="relative h-full max-h-[360px] lg:max-h-[340px] aspect-[500/470] max-w-full bg-slate-950 border border-slate-800 rounded-2xl p-1.5 shadow-inner flex items-center justify-center">
                 <svg id="half-court-svg" viewBox="0 0 500 470" onclick="handleCourtClick(event)"
                      class="w-full h-full object-contain cursor-crosshair rounded-xl select-none">
                   <rect x="0" y="0" width="500" height="470" fill="#1e293b" />
@@ -629,8 +629,6 @@
               </div>
             </div>
 
-            <!-- Compact 5-Zone Splits Bar -->
-            <div id="live-zone-splits-bar" class="shrink-0 w-full grid grid-cols-5 gap-1 mt-1.5 text-center text-[9px] tabular-nums"></div>
             <p class="shrink-0 text-[10px] text-slate-400 mt-1">Tap anywhere on the court, then choose Made or Missed.</p>
           </div>
         </div>
@@ -3284,12 +3282,6 @@
       const liveHeatLayer = document.getElementById('live-heatmap-layer');
       if (liveHeatLayer) {
         liveHeatLayer.innerHTML = ui.liveHeatmap ? buildHeatmapSVGMarkup(visibleShots) : '';
-      }
-
-      const liveZoneBar = document.getElementById('live-zone-splits-bar');
-      if (liveZoneBar) {
-        liveZoneBar.className = 'shrink-0 w-full grid grid-cols-4 sm:grid-cols-7 gap-1 mt-1.5 text-center text-[9px] tabular-nums';
-        liveZoneBar.innerHTML = renderZoneSplitsHTML(visibleShots);
       }
 
       layer.innerHTML = visibleShots.map(sh => {
