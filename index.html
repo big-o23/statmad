@@ -993,7 +993,7 @@
           </button>
           <button type="button" onclick="exportSeasonAllGamesPDF()"
                   class="px-3 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-extrabold text-xs transition">
-            Export Print PDF (Light)
+            Export Season PDF
           </button>
           <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 cursor-pointer">
             <input type="checkbox" id="pdf-include-player-charts-chk" checked class="rounded border-slate-700 bg-slate-900 text-purple-500 focus:ring-0" />
@@ -5068,78 +5068,333 @@
     }
 
     /* =====================================================================
-       MULTI-PAGE PRINT-FRIENDLY (DARK-ON-LIGHT) SEASON PDF EXPORT
+       MULTI-PAGE DIRECT DOWNLOAD (DARK-ON-LIGHT) SEASON PDF EXPORT
        ===================================================================== */
-    function renderHalfCourtLightHTML(shots, widthPx = 220, showHeatmap = false) {
-      const zStats = computeZoneStats(shots);
-      const cPaint = getZoneHeatColors(zStats.PAINT, false, true);
-      const cMid = getZoneHeatColors(zStats.MID, false, true);
-      const cLc3 = getZoneHeatColors(zStats.LC3, true, true);
-      const cRc3 = getZoneHeatColors(zStats.RC3, true, true);
-      const cLa3 = getZoneHeatColors(zStats.LA3, true, true);
-      const cTa3 = getZoneHeatColors(zStats.TA3, true, true);
-      const cRa3 = getZoneHeatColors(zStats.RA3, true, true);
+    function drawHalfCourtLightOnCanvas(ctx, courtX, courtY, cScale, shotsList, titleText, showHeatmap = false) {
+      const cW = 500 * cScale;
+      const cH = 470 * cScale;
 
-      const heatmapMarkup = showHeatmap ? `
-        <rect x="10" y="10" width="30" height="80" fill="${cLc3.fill}" />
-        <rect x="460" y="10" width="30" height="80" fill="${cRc3.fill}" />
-        <path d="M 10 90 L 40 90 A 210 210 0 0 0 185 289.7 L 185 460 L 10 460 Z" fill="${cLa3.fill}" />
-        <path d="M 185 289.7 A 210 210 0 0 0 315 289.7 L 315 460 L 185 460 Z" fill="${cTa3.fill}" />
-        <path d="M 315 289.7 A 210 210 0 0 0 460 90 L 490 90 L 490 460 L 315 460 Z" fill="${cRa3.fill}" />
-        <line x1="185" y1="289.7" x2="185" y2="460" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" />
-        <line x1="315" y1="289.7" x2="315" y2="460" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" />
-        <path d="M 40 10 L 170 10 L 170 200 L 330 200 L 330 10 L 460 10 L 460 90 A 210 210 0 0 1 40 90 Z" fill="${cMid.fill}" />
-        <rect x="170" y="10" width="160" height="190" fill="${cPaint.fill}" />
-        ${COURT_ZONES.map(z => {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 11px Inter, system-ui, sans-serif';
+      ctx.fillText(titleText, courtX, courtY - 10);
+
+      ctx.save();
+      ctx.translate(courtX, courtY);
+      ctx.scale(cScale, cScale);
+
+      // White court background & border
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 500, 470);
+
+      if (showHeatmap) {
+        const zStats = computeZoneStats(shotsList);
+        const cPaint = getZoneHeatColors(zStats.PAINT, false, true);
+        const cMid = getZoneHeatColors(zStats.MID, false, true);
+        const cLc3 = getZoneHeatColors(zStats.LC3, true, true);
+        const cRc3 = getZoneHeatColors(zStats.RC3, true, true);
+        const cLa3 = getZoneHeatColors(zStats.LA3, true, true);
+        const cTa3 = getZoneHeatColors(zStats.TA3, true, true);
+        const cRa3 = getZoneHeatColors(zStats.RA3, true, true);
+
+        // Corner 3s
+        ctx.fillStyle = cLc3.fill;
+        ctx.fillRect(10, 10, 30, 80);
+        ctx.fillStyle = cRc3.fill;
+        ctx.fillRect(460, 10, 30, 80);
+
+        // Left Arc 3
+        ctx.fillStyle = cLa3.fill;
+        ctx.beginPath();
+        ctx.moveTo(10, 90);
+        ctx.lineTo(40, 90);
+        ctx.arc(250, 90, 210, Math.PI, Math.acos(-65 / 210), true);
+        ctx.lineTo(185, 460);
+        ctx.lineTo(10, 460);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top Arc 3
+        ctx.fillStyle = cTa3.fill;
+        ctx.beginPath();
+        ctx.arc(250, 90, 210, Math.acos(-65 / 210), Math.acos(65 / 210), true);
+        ctx.lineTo(315, 460);
+        ctx.lineTo(185, 460);
+        ctx.closePath();
+        ctx.fill();
+
+        // Right Arc 3
+        ctx.fillStyle = cRa3.fill;
+        ctx.beginPath();
+        ctx.arc(250, 90, 210, Math.acos(65 / 210), 0, true);
+        ctx.lineTo(490, 90);
+        ctx.lineTo(490, 460);
+        ctx.lineTo(315, 460);
+        ctx.closePath();
+        ctx.fill();
+
+        // Arc 3 zone dividers
+        ctx.save();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(185, 289.7);
+        ctx.lineTo(185, 460);
+        ctx.moveTo(315, 289.7);
+        ctx.lineTo(315, 460);
+        ctx.stroke();
+        ctx.restore();
+
+        // Mid-Range
+        ctx.fillStyle = cMid.fill;
+        ctx.beginPath();
+        ctx.moveTo(40, 10);
+        ctx.lineTo(170, 10);
+        ctx.lineTo(170, 200);
+        ctx.lineTo(330, 200);
+        ctx.lineTo(330, 10);
+        ctx.lineTo(460, 10);
+        ctx.lineTo(460, 90);
+        ctx.arc(250, 90, 210, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+
+        // Paint
+        ctx.fillStyle = cPaint.fill;
+        ctx.fillRect(170, 10, 160, 190);
+      }
+
+      // Outer court boundary
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 10, 480, 450);
+
+      // 3-point arc
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(40, 10);
+      ctx.lineTo(40, 90);
+      ctx.arc(250, 90, 210, Math.PI, 0, true);
+      ctx.lineTo(460, 10);
+      ctx.stroke();
+
+      // Key / Paint
+      if (!showHeatmap) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.03)';
+        ctx.fillRect(170, 10, 160, 190);
+      }
+      ctx.strokeRect(170, 10, 160, 190);
+
+      // Free throw circle
+      ctx.beginPath();
+      ctx.arc(250, 200, 60, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Restricted area arc
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(250, 52, 40, 0, Math.PI, false);
+      ctx.stroke();
+
+      // Backboard
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(220, 40);
+      ctx.lineTo(280, 40);
+      ctx.stroke();
+
+      // Rim
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(250, 52, 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center court circle
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(250, 460, 60, Math.PI, 0, false);
+      ctx.stroke();
+
+      // Zone percentage badges
+      if (showHeatmap) {
+        const zStats = computeZoneStats(shotsList);
+        COURT_ZONES.forEach(z => {
           const st = zStats[z.id];
           const isThree = z.id === 'LC3' || z.id === 'RC3' || z.id === 'LA3' || z.id === 'TA3' || z.id === 'RA3';
           const col = getZoneHeatColors(st, isThree, true);
           const pctTxt = st.att > 0 ? `${st.pct}%` : '-';
           const subTxt = `${st.made}/${st.att}`;
-          const boxW = (z.id === 'LC3' || z.id === 'RC3') ? 34 : 58;
+          const boxW = (z.id === 'LC3' || z.id === 'RC3') ? 36 : 58;
           const boxH = 26;
-          return `
-            <g>
-              <rect x="${z.lx - boxW / 2}" y="${z.ly - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"
-                    fill="${col.badgeBg}" stroke="${col.stroke}" stroke-width="1.4" />
-              <text x="${z.lx}" y="${z.ly - 1.5}" text-anchor="middle" fill="${col.textColor}"
-                    font-size="9.5" font-weight="800" font-family="Inter, sans-serif">${pctTxt}</text>
-              <text x="${z.lx}" y="${z.ly + 9}" text-anchor="middle" fill="${col.subColor}"
-                    font-size="8" font-weight="700" font-family="Inter, sans-serif">${subTxt}</text>
-            </g>
-          `;
-        }).join('')}
-      ` : '';
+          const bx = z.lx - boxW / 2;
+          const by = z.ly - boxH / 2;
 
-      const markers = (shots || []).map(sh => {
+          ctx.fillStyle = col.badgeBg;
+          ctx.strokeStyle = col.stroke;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(bx, by, boxW, boxH, 6);
+          } else {
+            ctx.rect(bx, by, boxW, boxH);
+          }
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = col.textColor;
+          ctx.font = '800 9.5px Inter, system-ui, sans-serif';
+          ctx.fillText(pctTxt, z.lx, z.ly - 1.5);
+
+          ctx.fillStyle = col.subColor;
+          ctx.font = '700 8px Inter, system-ui, sans-serif';
+          ctx.fillText(subTxt, z.lx, z.ly + 9);
+        });
+      }
+
+      // Plotted Shots
+      (shotsList || []).forEach(sh => {
         if (sh.made) {
-          return `<circle cx="${sh.x}" cy="${sh.y}" r="7.5" fill="#16a34a" stroke="#ffffff" stroke-width="2" />`;
+          ctx.fillStyle = '#16a34a';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sh.x, sh.y, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
         } else {
-          return `
-            <g stroke="#dc2626" stroke-width="2.8" stroke-linecap="round">
-              <line x1="${sh.x - 5.5}" y1="${sh.y - 5.5}" x2="${sh.x + 5.5}" y2="${sh.y + 5.5}" />
-              <line x1="${sh.x + 5.5}" y1="${sh.y - 5.5}" x2="${sh.x - 5.5}" y2="${sh.y + 5.5}" />
-            </g>
-          `;
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sh.x - 5.5, sh.y - 5.5);
+          ctx.lineTo(sh.x + 5.5, sh.y + 5.5);
+          ctx.moveTo(sh.x + 5.5, sh.y - 5.5);
+          ctx.lineTo(sh.x - 5.5, sh.y + 5.5);
+          ctx.stroke();
         }
-      }).join('');
+      });
 
-      return `
-        <svg viewBox="0 0 500 470" style="width:${widthPx}px; height:auto; display:block; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff;">
-          <rect x="0" y="0" width="500" height="470" fill="#ffffff" />
-          ${heatmapMarkup}
-          <rect x="10" y="10" width="480" height="450" fill="none" stroke="#334155" stroke-width="3" />
-          <path d="M 40 10 L 40 90 A 210 210 0 0 0 460 90 L 460 10" fill="none" stroke="#475569" stroke-width="3" />
-          <rect x="170" y="10" width="160" height="190" fill="${showHeatmap ? 'none' : 'rgba(15, 23, 42, 0.03)'}" stroke="#475569" stroke-width="3" />
-          <circle cx="250" cy="200" r="60" fill="none" stroke="#475569" stroke-width="3" />
-          <path d="M 190 200 A 60 60 0 0 1 310 200" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="8,8" />
-          <path d="M 210 52 A 40 40 0 0 0 290 52" fill="none" stroke="#64748b" stroke-width="2" />
-          <line x1="220" y1="40" x2="280" y2="40" stroke="#0f172a" stroke-width="4" />
-          <circle cx="250" cy="52" r="9" fill="none" stroke="#d97706" stroke-width="3" />
-          <circle cx="250" cy="460" r="60" fill="none" stroke="#475569" stroke-width="3" />
-          ${markers}
-        </svg>
-      `;
+      ctx.restore();
+
+      // Court border frame
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(courtX, courtY, cW, cH);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`● Made   ✕ Missed (${(shotsList || []).length} shots)`, courtX, courtY + cH + 14);
+    }
+
+    function createMultiPageLandscapePDFBlob(canvases) {
+      // Builds a valid multi-page A4 Landscape PDF (841.89 x 595.28 pt) from JPEG page canvases
+      // WITHOUT any /OpenAction print trigger so it downloads cleanly without prompting to print.
+      const pageW = 841.89;
+      const pageH = 595.28;
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let byteLength = 0;
+
+      function appendStr(str) {
+        const bytes = encoder.encode(str);
+        chunks.push(bytes);
+        byteLength += bytes.length;
+      }
+
+      function appendBytes(uint8) {
+        chunks.push(uint8);
+        byteLength += uint8.length;
+      }
+
+      const pageImages = canvases.map(c => {
+        const dataUrl = c.toDataURL('image/jpeg', 0.92);
+        const b64 = dataUrl.split(',')[1];
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        return { width: c.width, height: c.height, bytes };
+      });
+
+      const n = pageImages.length;
+      // Object numbering:
+      // 1: Catalog (no OpenAction print prompt)
+      // 2: Pages
+      // For each page i (0..n-1):
+      //   pageObjId = 3 + i * 3
+      //   contentObjId = 4 + i * 3
+      //   imgObjId = 5 + i * 3
+      const totalObjs = 2 + n * 3;
+      const offsets = new Array(totalObjs + 1).fill(0);
+
+      appendStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+      // 1: Catalog
+      offsets[1] = byteLength;
+      appendStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      // 2: Pages
+      const kidsRefs = [];
+      for (let i = 0; i < n; i++) {
+        kidsRefs.push(`${3 + i * 3} 0 R`);
+      }
+      offsets[2] = byteLength;
+      appendStr(`2 0 obj\n<< /Type /Pages /Kids [ ${kidsRefs.join(' ')} ] /Count ${n} >>\nendobj\n`);
+
+      for (let i = 0; i < n; i++) {
+        const pageObjId = 3 + i * 3;
+        const contentObjId = 4 + i * 3;
+        const imgObjId = 5 + i * 3;
+        const img = pageImages[i];
+
+        // Page object
+        offsets[pageObjId] = byteLength;
+        appendStr(
+          `${pageObjId} 0 obj\n` +
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] ` +
+          `/Resources << /XObject << /Im${i} ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>\n` +
+          `endobj\n`
+        );
+
+        // Content stream scaling image cleanly to full landscape page
+        const streamContent = `q ${pageW.toFixed(2)} 0 0 ${pageH.toFixed(2)} 0 0 cm /Im${i} Do Q\n`;
+        offsets[contentObjId] = byteLength;
+        appendStr(
+          `${contentObjId} 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}endstream\nendobj\n`
+        );
+
+        // Image XObject
+        offsets[imgObjId] = byteLength;
+        appendStr(
+          `${imgObjId} 0 obj\n` +
+          `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n`
+        );
+        appendBytes(img.bytes);
+        appendStr('\nendstream\nendobj\n');
+      }
+
+      const xrefOffset = byteLength;
+      appendStr(`xref\n0 ${totalObjs + 1}\n`);
+      appendStr('0000000000 65535 f \n');
+      for (let id = 1; id <= totalObjs; id++) {
+        appendStr(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+      }
+
+      appendStr(
+        `trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
+      );
+
+      return new Blob(chunks, { type: 'application/pdf' });
     }
 
     function exportSeasonAllGamesPDF() {
@@ -5158,6 +5413,68 @@
         ? `${seasonPrefs.startDate || 'Start'} to ${seasonPrefs.endDate || 'Present'}`
         : 'All Season Dates';
 
+      const pageCanvases = [];
+      const scale = 1.65;
+      const W = 1280;
+      const H = 905;
+
+      function createLightPDFPageCanvas() {
+        const c = document.createElement('canvas');
+        c.width = Math.round(W * scale);
+        c.height = Math.round(H * scale);
+        const ctx = c.getContext('2d');
+        ctx.scale(scale, scale);
+
+        // Crisp white paper background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+        return { canvas: c, ctx };
+      }
+
+      function drawLightHeaderCard(ctx, kicker, title, sub, badgeBig, badgeSub) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(28, 24, W - 56, 86);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(28, 24, W - 56, 86);
+
+        // Dark slate left accent bar
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(28, 24, 7, 86);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = '800 10px Inter, system-ui, sans-serif';
+        ctx.fillText(kicker, 48, 46);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 22px Inter, system-ui, sans-serif';
+        ctx.fillText(title, 48, 73);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        ctx.fillText(sub, 48, 95);
+
+        if (badgeBig) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(W - 225, 34, 182, 66);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(W - 225, 34, 182, 66);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 20px Inter, system-ui, sans-serif';
+          ctx.fillText(badgeBig, W - 134, 65);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 10px Inter, system-ui, sans-serif';
+          ctx.fillText(badgeSub || '', W - 134, 86);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // Compute Season Totals
       let seasonTotals = createEmptyStats();
       agg.players.forEach(p => {
         Object.keys(seasonTotals).forEach(k => seasonTotals[k] += (p.stats[k] || 0));
@@ -5178,145 +5495,428 @@
       const teamRpg = gpTeam > 0 ? (totReb / gpTeam).toFixed(1) : '0.0';
       const teamApg = gpTeam > 0 ? (seasonTotals.ast / gpTeam).toFixed(1) : '0.0';
       const seasonDiff = agg.totalTeamPts - agg.totalOppPts;
+      const avgMarginStr = formatPlusMinus(Number((agg.totalTeamPts - agg.totalOppPts) / Math.max(1, gpTeam)).toFixed(1));
 
-      const seasonPlayerRowsHTML = agg.players.map(p => {
-        const s = p.stats;
-        const pts = calculatePoints(s);
-        const reb = s.oreb + s.dreb;
-        const fgm = s.fg2m + s.fg3m;
-        const fga = s.fg2a + s.fg3a;
-        const ftPct = s.fta > 0 ? ((s.ftm / s.fta) * 100).toFixed(0) + '%' : '-';
-        const fg2Pct = s.fg2a > 0 ? ((s.fg2m / s.fg2a) * 100).toFixed(0) + '%' : '-';
-        const fg3Pct = s.fg3a > 0 ? ((s.fg3m / s.fg3a) * 100).toFixed(0) + '%' : '-';
-        const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(0) + '%' : '-';
-        const eff = calculateEFF(s);
-        const effPg = p.gp > 0 ? (eff / p.gp).toFixed(1) : '0.0';
-        const ppg = p.gp > 0 ? (pts / p.gp).toFixed(1) : '0.0';
-        const rpg = p.gp > 0 ? (reb / p.gp).toFixed(1) : '0.0';
-        const apg = p.gp > 0 ? (s.ast / p.gp).toFixed(1) : '0.0';
-        return `
-          <tr>
-            <td class="left bold">#${escapeHtml(p.number)} ${escapeHtml(p.name)}</td>
-            <td>${p.gp}</td>
-            <td class="bold">${pts}</td>
-            <td class="bold">${ppg}</td>
-            <td>${s.ftm}-${s.fta}</td>
-            <td>${ftPct}</td>
-            <td>${s.fg2m}-${s.fg2a}</td>
-            <td>${fg2Pct}</td>
-            <td>${s.fg3m}-${s.fg3a}</td>
-            <td>${fg3Pct}</td>
-            <td>${fgm}-${fga}</td>
-            <td>${fgPct}</td>
-            <td>${s.oreb}</td>
-            <td>${s.dreb}</td>
-            <td class="bold">${reb}</td>
-            <td>${rpg}</td>
-            <td>${s.ast}</td>
-            <td>${apg}</td>
-            <td>${s.stl}</td>
-            <td>${s.blk}</td>
-            <td>${s.tov}</td>
-            <td>${s.pf}</td>
-            <td class="bold">${formatPlusMinus(s.plusMinus || 0)}</td>
-            <td class="bold">${eff}</td>
-            <td class="bold">${effPg}</td>
-          </tr>
-        `;
-      }).join('');
+      // ===================================================================
+      // PAGE 1: COMBINED SEASON SUMMARY TABLE (DARK ON LIGHT)
+      // ===================================================================
+      {
+        const { canvas, ctx } = createLightPDFPageCanvas();
+        drawLightHeaderCard(
+          ctx,
+          'STAT MAD • COMBINED SEASON REPORT',
+          `${teamName} — ${seasonTitle}`,
+          `Range: ${dateRangeTxt}  •  Generated ${new Date().toLocaleDateString()}`,
+          `${agg.wins}W - ${agg.losses}L${agg.ties ? ' - ' + agg.ties + 'T' : ''}`,
+          `${gpTeam} Games Played`
+        );
 
-      const seasonCombinedFgM = agg.allShots.filter(s => s.made).length;
-      const seasonCombinedFgA = agg.allShots.length;
-      const seasonCombined2M = agg.allShots.filter(s => !s.isThree && s.made).length;
-      const seasonCombined2A = agg.allShots.filter(s => !s.isThree).length;
-      const seasonCombined3M = agg.allShots.filter(s => s.isThree && s.made).length;
-      const seasonCombined3A = agg.allShots.filter(s => s.isThree).length;
-      const seasonCombinedZoneStats = computeZoneStats(agg.allShots);
+        // 4 KPI Cards
+        const kpis = [
+          { big: `${ppgTeam} PPG`, sub: 'TEAM POINTS PER GAME' },
+          { big: `${papgTeam} PAPG`, sub: 'OPPONENT POINTS PER GAME' },
+          { big: avgMarginStr, sub: 'AVERAGE POINT MARGIN' },
+          { big: `${totFgPct} FG / ${tot3Pct} 3PT`, sub: 'SEASON TEAM SHOOTING' }
+        ];
+        const kpiW = (W - 56 - 30) / 4;
+        kpis.forEach((k, idx) => {
+          const kx = 28 + idx * (kpiW + 10);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(kx, 122, kpiW, 52);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(kx, 122, kpiW, 52);
 
-      const seasonCombinedZoneBadgesHTML = COURT_ZONES.map(z => {
-        const st = seasonCombinedZoneStats[z.id];
-        const pctStr = st.att > 0 ? `${st.pct}%` : '-';
-        return `<span style="padding:3px 7px; border-radius:5px; background:#f8fafc; border:1px solid #cbd5e1; color:#0f172a; font-size:9px; font-weight:700;">${z.shortLabel}: <strong>${pctStr}</strong> (${st.made}/${st.att})</span>`;
-      }).join('');
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 16px Inter, system-ui, sans-serif';
+          ctx.fillText(k.big, kx + 12, 146);
 
-      const seasonAllPlayersChartPageHTML = `
-        <div class="page">
-          <div class="header-card">
-            <div>
-              <div class="kicker">STAT MAD • SEASON SHOT CHART OVERVIEW</div>
-              <h1>${escapeHtml(teamName)} — All Players Combined Season Shot Chart</h1>
-              <div class="sub">${escapeHtml(seasonTitle)}  •  ${escapeHtml(dateRangeTxt)}  •  ${gpTeam} Games</div>
-            </div>
-            <div class="score-pill">
-              <div class="big">${seasonCombinedFgM}/${seasonCombinedFgA}</div>
-              <div class="sub">Plotted FG (${seasonCombinedFgA > 0 ? ((seasonCombinedFgM / seasonCombinedFgA) * 100).toFixed(1) + '%' : '-'})</div>
-            </div>
-          </div>
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 9.5px Inter, system-ui, sans-serif';
+          ctx.fillText(k.sub, kx + 12, 163);
+        });
 
-          <div style="display:flex; gap:18px; align-items:flex-start; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; padding:14px;">
-            <div style="flex-shrink:0;">
-              ${renderHalfCourtLightHTML(agg.allShots, 330, true)}
-            </div>
-            <div style="flex:1;">
-              <div class="section-title" style="margin-top:0;">Season Plotted Shooting Splits &amp; 7-Zone Breakdown</div>
-              <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;">
-                <div class="kpi"><strong>${seasonCombinedFgM}/${seasonCombinedFgA} (${seasonCombinedFgA > 0 ? ((seasonCombinedFgM / seasonCombinedFgA) * 100).toFixed(1) + '%' : '-'})</strong><span>All Plotted FG</span></div>
-                <div class="kpi"><strong>${seasonCombined2M}/${seasonCombined2A} (${seasonCombined2A > 0 ? ((seasonCombined2M / seasonCombined2A) * 100).toFixed(1) + '%' : '-'})</strong><span>Plotted 2PT</span></div>
-                <div class="kpi"><strong>${seasonCombined3M}/${seasonCombined3A} (${seasonCombined3A > 0 ? ((seasonCombined3M / seasonCombined3A) * 100).toFixed(1) + '%' : '-'})</strong><span>Plotted 3PT</span></div>
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-                ${seasonCombinedZoneBadgesHTML}
-              </div>
-              <div style="font-size:10px; color:#334155; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:9px;">
-                <strong>Legend:</strong> Green Dots (●) = Made Shots &nbsp;•&nbsp; Red Crosses (✕) = Missed Shots &nbsp;•&nbsp; Zone badges show FG% &amp; Made/Attempts across all ${gpTeam} season games.
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+        ctx.fillStyle = '#334155';
+        ctx.font = '800 11px Inter, system-ui, sans-serif';
+        ctx.fillText('COMBINED SEASON PLAYER STATISTICS', 28, 196);
 
-      const seasonPlayerShotGridHTML = agg.players.length > 0 ? `
-        <div class="page">
-          <div class="header-card">
-            <div>
-              <div class="kicker">STAT MAD • INDIVIDUAL SEASON SHOT CHARTS</div>
-              <h1>${escapeHtml(teamName)} — Per-Player Season Shot Charts</h1>
-              <div class="sub">${escapeHtml(seasonTitle)}  •  ${escapeHtml(dateRangeTxt)}  •  Combined Across ${gpTeam} Games</div>
-            </div>
-          </div>
-          <div class="shot-grid-large">
-            ${agg.players.map(p => {
-              const fgM = p.shots.filter(s => s.made).length;
-              const fgA = p.shots.length;
-              const fgPct = fgA > 0 ? ((fgM / fgA) * 100).toFixed(0) + '%' : '-';
-              const twoM = p.shots.filter(s => !s.isThree && s.made).length;
-              const twoA = p.shots.filter(s => !s.isThree).length;
-              const thrM = p.shots.filter(s => s.isThree && s.made).length;
-              const thrA = p.shots.filter(s => s.isThree).length;
-              return `
-                <div class="shot-card-large">
-                  <div class="shot-card-title">#${escapeHtml(p.number)} ${escapeHtml(p.name)} (${p.gp} GP)</div>
-                  ${renderHalfCourtLightHTML(p.shots, 195, true)}
-                  <div class="shot-card-sub">Chart FG: <strong>${fgM}/${fgA} (${fgPct})</strong></div>
-                  <div class="shot-card-sub">2PT: ${twoM}/${twoA} • 3PT: ${thrM}/${thrA}</div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      ` : '';
+        const cols = [
+          { label: 'PLAYER', x: 36, align: 'left' },
+          { label: 'GP', x: 225, align: 'right' },
+          { label: 'PTS', x: 265, align: 'right' },
+          { label: 'PPG', x: 310, align: 'right' },
+          { label: '1PT', x: 368, align: 'right' },
+          { label: '1PT%', x: 412, align: 'right' },
+          { label: '2PT', x: 472, align: 'right' },
+          { label: '2PT%', x: 516, align: 'right' },
+          { label: '3PT', x: 576, align: 'right' },
+          { label: '3PT%', x: 620, align: 'right' },
+          { label: 'FG', x: 678, align: 'right' },
+          { label: 'FG%', x: 722, align: 'right' },
+          { label: 'OREB', x: 764, align: 'right' },
+          { label: 'DREB', x: 806, align: 'right' },
+          { label: 'REB', x: 848, align: 'right' },
+          { label: 'RPG', x: 890, align: 'right' },
+          { label: 'AST', x: 930, align: 'right' },
+          { label: 'APG', x: 972, align: 'right' },
+          { label: 'STL', x: 1010, align: 'right' },
+          { label: 'BLK', x: 1046, align: 'right' },
+          { label: 'TOV', x: 1084, align: 'right' },
+          { label: 'PF', x: 1118, align: 'right' },
+          { label: '+/-', x: 1160, align: 'right' },
+          { label: 'EFF', x: 1200, align: 'right' },
+          { label: 'EFF/G', x: 1244, align: 'right' }
+        ];
 
+        let y = 204;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(28, y, W - 56, 30);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(28, y, W - 56, 30);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 9.5px Inter, system-ui, sans-serif';
+        cols.forEach(c => {
+          ctx.textAlign = c.align;
+          ctx.fillText(c.label, c.x, y + 19);
+        });
+
+        y += 30;
+        const maxRows = Math.min(agg.players.length, 16);
+        const rH = 30;
+
+        agg.players.slice(0, maxRows).forEach((p, idx) => {
+          const s = p.stats;
+          const pts = calculatePoints(s);
+          const reb = s.oreb + s.dreb;
+          const fgm = s.fg2m + s.fg3m;
+          const fga = s.fg2a + s.fg3a;
+          const ftPct = s.fta > 0 ? ((s.ftm / s.fta) * 100).toFixed(0) + '%' : '-';
+          const fg2Pct = s.fg2a > 0 ? ((s.fg2m / s.fg2a) * 100).toFixed(0) + '%' : '-';
+          const fg3Pct = s.fg3a > 0 ? ((s.fg3m / s.fg3a) * 100).toFixed(0) + '%' : '-';
+          const fgPct = fga > 0 ? ((fgm / fga) * 100).toFixed(0) + '%' : '-';
+          const eff = calculateEFF(s);
+          const effPg = p.gp > 0 ? (eff / p.gp).toFixed(1) : '0.0';
+          const ppg = p.gp > 0 ? (pts / p.gp).toFixed(1) : '0.0';
+          const rpg = p.gp > 0 ? (reb / p.gp).toFixed(1) : '0.0';
+          const apg = p.gp > 0 ? (s.ast / p.gp).toFixed(1) : '0.0';
+
+          ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+          ctx.fillRect(28, y, W - 56, rH);
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(28, y, W - 56, rH);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 10.5px Inter, system-ui, sans-serif';
+          ctx.fillText(`#${p.number} ${p.name}`.slice(0, 24), 36, y + 19);
+
+          const vals = [
+            { v: String(p.gp), x: 225 },
+            { v: String(pts), x: 265, b: true },
+            { v: ppg, x: 310, b: true },
+            { v: `${s.ftm}-${s.fta}`, x: 368 },
+            { v: ftPct, x: 412 },
+            { v: `${s.fg2m}-${s.fg2a}`, x: 472 },
+            { v: fg2Pct, x: 516 },
+            { v: `${s.fg3m}-${s.fg3a}`, x: 576 },
+            { v: fg3Pct, x: 620 },
+            { v: `${fgm}-${fga}`, x: 678 },
+            { v: fgPct, x: 722 },
+            { v: String(s.oreb), x: 764 },
+            { v: String(s.dreb), x: 806 },
+            { v: String(reb), x: 848, b: true },
+            { v: rpg, x: 890 },
+            { v: String(s.ast), x: 930 },
+            { v: apg, x: 972 },
+            { v: String(s.stl), x: 1010 },
+            { v: String(s.blk), x: 1046 },
+            { v: String(s.tov), x: 1084 },
+            { v: String(s.pf), x: 1118 },
+            { v: formatPlusMinus(s.plusMinus || 0), x: 1160, b: true },
+            { v: String(eff), x: 1200, b: true },
+            { v: effPg, x: 1244, b: true }
+          ];
+
+          vals.forEach(item => {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = item.b ? '800 10px Inter, system-ui, sans-serif' : '500 10px Inter, system-ui, sans-serif';
+            ctx.fillText(item.v, item.x, y + 19);
+          });
+
+          y += rH;
+        });
+
+        // Season Totals Footer Row
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(28, y, W - 56, 34);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(28, y, W - 56, 34);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 10.5px Inter, system-ui, sans-serif';
+        ctx.fillText('SEASON TOTALS', 36, y + 21);
+
+        const footVals = [
+          { v: String(gpTeam), x: 225 },
+          { v: String(totPts), x: 265 },
+          { v: ppgTeam, x: 310 },
+          { v: `${seasonTotals.ftm}-${seasonTotals.fta}`, x: 368 },
+          { v: totFtPct, x: 412 },
+          { v: `${seasonTotals.fg2m}-${seasonTotals.fg2a}`, x: 472 },
+          { v: tot2Pct, x: 516 },
+          { v: `${seasonTotals.fg3m}-${seasonTotals.fg3a}`, x: 576 },
+          { v: tot3Pct, x: 620 },
+          { v: `${totFgm}-${totFga}`, x: 678 },
+          { v: totFgPct, x: 722 },
+          { v: String(seasonTotals.oreb), x: 764 },
+          { v: String(seasonTotals.dreb), x: 806 },
+          { v: String(totReb), x: 848 },
+          { v: teamRpg, x: 890 },
+          { v: String(seasonTotals.ast), x: 930 },
+          { v: teamApg, x: 972 },
+          { v: String(seasonTotals.stl), x: 1010 },
+          { v: String(seasonTotals.blk), x: 1046 },
+          { v: String(seasonTotals.tov), x: 1084 },
+          { v: String(seasonTotals.pf), x: 1118 },
+          { v: formatPlusMinus(seasonDiff), x: 1160 },
+          { v: String(totEff), x: 1200 },
+          { v: totEffPg, x: 1244 }
+        ];
+        footVals.forEach(fv => {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 10px Inter, system-ui, sans-serif';
+          ctx.fillText(fv.v, fv.x, y + 21);
+        });
+
+        pageCanvases.push(canvas);
+      }
+
+      // ===================================================================
+      // PAGE 2: ALL PLAYERS COMBINED SEASON SHOT CHART (DARK ON LIGHT)
+      // ===================================================================
+      {
+        const { canvas, ctx } = createLightPDFPageCanvas();
+        const combFgM = agg.allShots.filter(s => s.made).length;
+        const combFgA = agg.allShots.length;
+        const combFgPct = combFgA > 0 ? ((combFgM / combFgA) * 100).toFixed(1) + '%' : '-';
+
+        drawLightHeaderCard(
+          ctx,
+          'STAT MAD • SEASON SHOT CHART OVERVIEW',
+          `${teamName} — All Players Combined Season Shot Chart`,
+          `${seasonTitle}  •  ${dateRangeTxt}  •  ${gpTeam} Games`,
+          `${combFgM}/${combFgA}`,
+          `Plotted FG (${combFgPct})`
+        );
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(28, 126, W - 56, 690);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(28, 126, W - 56, 690);
+
+        drawHalfCourtLightOnCanvas(
+          ctx,
+          56,
+          172,
+          1.15,
+          agg.allShots,
+          `COMBINED TEAM SHOT CHART (${gpTeam} GAMES)`,
+          true
+        );
+
+        const rx = 675;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 13px Inter, system-ui, sans-serif';
+        ctx.fillText('SEASON PLOTTED SHOOTING SPLITS', rx, 166);
+
+        const comb2M = agg.allShots.filter(s => !s.isThree && s.made).length;
+        const comb2A = agg.allShots.filter(s => !s.isThree).length;
+        const comb3M = agg.allShots.filter(s => s.isThree && s.made).length;
+        const comb3A = agg.allShots.filter(s => s.isThree).length;
+
+        const splitBoxes = [
+          { big: `${combFgM}/${combFgA} (${combFgPct})`, sub: 'ALL PLOTTED FG' },
+          { big: `${comb2M}/${comb2A} (${comb2A > 0 ? ((comb2M / comb2A) * 100).toFixed(1) + '%' : '-'})`, sub: 'PLOTTED 2PT' },
+          { big: `${comb3M}/${comb3A} (${comb3A > 0 ? ((comb3M / comb3A) * 100).toFixed(1) + '%' : '-'})`, sub: 'PLOTTED 3PT' }
+        ];
+
+        splitBoxes.forEach((sb, idx) => {
+          const bx = rx + idx * 185;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(bx, 182, 175, 68);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, 182, 175, 68);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 15px Inter, system-ui, sans-serif';
+          ctx.fillText(sb.big, bx + 12, 212);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 9.5px Inter, system-ui, sans-serif';
+          ctx.fillText(sb.sub, bx + 12, 234);
+        });
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 13px Inter, system-ui, sans-serif';
+        ctx.fillText('7-ZONE COURT EFFICIENCY BREAKDOWN', rx, 286);
+
+        const zStats = computeZoneStats(agg.allShots);
+        COURT_ZONES.forEach((z, idx) => {
+          const st = zStats[z.id];
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const zx = rx + col * 278;
+          const zy = 302 + row * 72;
+          const pctStr = st.att > 0 ? `${st.pct}%` : '-';
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(zx, zy, 266, 60);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(zx, zy, 266, 60);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = '800 10px Inter, system-ui, sans-serif';
+          ctx.fillText(z.label.toUpperCase(), zx + 12, zy + 22);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 16px Inter, system-ui, sans-serif';
+          ctx.fillText(`${pctStr}  (${st.made}/${st.att})`, zx + 12, zy + 46);
+        });
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(rx, 615, 544, 62);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rx, 615, 544, 62);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 11px Inter, system-ui, sans-serif';
+        ctx.fillText('Legend: Green Dots (●) = Made Shots  •  Red Crosses (✕) = Missed Shots', rx + 14, 641);
+        ctx.fillText(`Zone badges display FG% & Made/Attempts across all ${gpTeam} season games.`, rx + 14, 661);
+
+        pageCanvases.push(canvas);
+      }
+
+      // ===================================================================
+      // PAGE 3+: INDIVIDUAL PLAYER SEASON SHOT CHARTS (4x2 PER PAGE)
+      // ===================================================================
+      if (agg.players.length > 0) {
+        const perPage = 8;
+        for (let pStart = 0; pStart < agg.players.length; pStart += perPage) {
+          const slice = agg.players.slice(pStart, pStart + perPage);
+          const { canvas, ctx } = createLightPDFPageCanvas();
+          drawLightHeaderCard(
+            ctx,
+            'STAT MAD • INDIVIDUAL SEASON SHOT CHARTS',
+            `${teamName} — Per-Player Season Shot Charts`,
+            `${seasonTitle}  •  ${dateRangeTxt}  •  Combined Across ${gpTeam} Games`,
+            null,
+            null
+          );
+
+          const cols = 4;
+          const cardW = 295;
+          const cardH = 355;
+          const gapX = 14;
+          const gapY = 14;
+
+          slice.forEach((p, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const cx = 28 + col * (cardW + gapX);
+            const cy = 124 + row * (cardH + gapY);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(cx, cy, cardW, cardH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(cx, cy, cardW, cardH);
+
+            const fgM = p.shots.filter(s => s.made).length;
+            const fgA = p.shots.length;
+            const fgPct = fgA > 0 ? ((fgM / fgA) * 100).toFixed(0) + '%' : '-';
+            const title = `#${p.number} ${p.name} (${p.gp} GP) — ${fgM}/${fgA} (${fgPct})`;
+            drawHalfCourtLightOnCanvas(ctx, cx + 22, cy + 32, 0.50, p.shots, title.slice(0, 34), true);
+          });
+
+          pageCanvases.push(canvas);
+        }
+      }
+
+      // ===================================================================
+      // SUBSEQUENT PAGES: EVERY INDIVIDUAL GAME IN THE SEASON (DARK ON LIGHT)
+      // ===================================================================
       const orderedGames = [...agg.games].sort((a, b) => (a.gameDate || '').localeCompare(b.gameDate || ''));
-      const gamePagesHTML = orderedGames.map((g, gIdx) => {
+      orderedGames.forEach((g, gIdx) => {
         const snap = g.snapshot;
         const gPlayers = snap?.team?.players || [];
         const gShots = snap?.shots || [];
         const won = g.teamScore > g.oppScore;
         const lost = g.teamScore < g.oppScore;
         const outcomeStr = won ? 'WIN' : lost ? 'LOSS' : 'TIE';
-        let gTot = createEmptyStats();
+        const gDiff = g.teamScore - g.oppScore;
 
-        const gRows = gPlayers.map(p => {
+        const { canvas, ctx } = createLightPDFPageCanvas();
+        drawLightHeaderCard(
+          ctx,
+          `GAME ${gIdx + 1} OF ${orderedGames.length}  •  ${formatDisplayGameDate(g.gameDate)}  •  ${outcomeStr}`,
+          `${snap?.team?.name || teamName} vs ${snap?.oppName || 'OPPONENT'}`,
+          `Period: ${formatPeriod(snap?.period || 4)}  •  Video Time: ${formatVideoTime(snap?.videoSeconds || 0)}`,
+          `${g.teamScore} - ${g.oppScore}`,
+          `Margin: ${formatPlusMinus(gDiff)}`
+        );
+
+        // Left side: Game Box Score Table
+        const gCols = [
+          { label: 'PLAYER', x: 34, align: 'left' },
+          { label: 'PTS', x: 205, align: 'right' },
+          { label: '1PT', x: 252, align: 'right' },
+          { label: '2PT', x: 300, align: 'right' },
+          { label: '3PT', x: 348, align: 'right' },
+          { label: 'FG%', x: 392, align: 'right' },
+          { label: 'OREB', x: 432, align: 'right' },
+          { label: 'DREB', x: 472, align: 'right' },
+          { label: 'REB', x: 510, align: 'right' },
+          { label: 'AST', x: 548, align: 'right' },
+          { label: 'STL', x: 584, align: 'right' },
+          { label: 'BLK', x: 618, align: 'right' },
+          { label: 'TOV', x: 654, align: 'right' },
+          { label: 'PF', x: 686, align: 'right' },
+          { label: '+/-', x: 726, align: 'right' },
+          { label: 'EFF', x: 766, align: 'right' }
+        ];
+
+        let gy = 124;
+        const tableW = 748;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(28, gy, tableW, 28);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(28, gy, tableW, 28);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 9px Inter, system-ui, sans-serif';
+        gCols.forEach(c => {
+          ctx.textAlign = c.align;
+          ctx.fillText(c.label, c.x, gy + 18);
+        });
+
+        gy += 28;
+        let gTot = createEmptyStats();
+        const gRowH = 27;
+
+        gPlayers.slice(0, 14).forEach((p, idx) => {
           const s = p.stats || createEmptyStats();
           const pts = calculatePoints(s);
           const reb = (s.oreb || 0) + (s.dreb || 0);
@@ -5326,36 +5926,123 @@
           const eff = calculateEFF(s);
           Object.keys(gTot).forEach(k => gTot[k] += (s[k] || 0));
 
-          return `
-            <tr>
-              <td class="left bold">#${escapeHtml(p.number)} ${escapeHtml(p.name)}</td>
-              <td class="bold">${pts}</td>
-              <td>${s.ftm || 0}-${s.fta || 0}</td>
-              <td>${s.fg2m || 0}-${s.fg2a || 0}</td>
-              <td>${s.fg3m || 0}-${s.fg3a || 0}</td>
-              <td>${fgm}-${fga}</td>
-              <td>${fgPct}</td>
-              <td>${s.oreb || 0}</td>
-              <td>${s.dreb || 0}</td>
-              <td class="bold">${reb}</td>
-              <td>${s.ast || 0}</td>
-              <td>${s.stl || 0}</td>
-              <td>${s.blk || 0}</td>
-              <td>${s.tov || 0}</td>
-              <td>${s.pf || 0}</td>
-              <td class="bold">${formatPlusMinus(s.plusMinus || 0)}</td>
-              <td class="bold">${eff}</td>
-            </tr>
-          `;
-        }).join('');
+          ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+          ctx.fillRect(28, gy, tableW, gRowH);
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(28, gy, tableW, gRowH);
 
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 10px Inter, system-ui, sans-serif';
+          ctx.fillText(`#${p.number} ${p.name}`.slice(0, 21), 34, gy + 17);
+
+          const rVals = [
+            { v: String(pts), x: 205, b: true },
+            { v: `${s.ftm || 0}-${s.fta || 0}`, x: 252 },
+            { v: `${s.fg2m || 0}-${s.fg2a || 0}`, x: 300 },
+            { v: `${s.fg3m || 0}-${s.fg3a || 0}`, x: 348 },
+            { v: fgPct, x: 392 },
+            { v: String(s.oreb || 0), x: 432 },
+            { v: String(s.dreb || 0), x: 472 },
+            { v: String(reb), x: 510, b: true },
+            { v: String(s.ast || 0), x: 548 },
+            { v: String(s.stl || 0), x: 584 },
+            { v: String(s.blk || 0), x: 618 },
+            { v: String(s.tov || 0), x: 654 },
+            { v: String(s.pf || 0), x: 686 },
+            { v: formatPlusMinus(s.plusMinus || 0), x: 726, b: true },
+            { v: String(eff), x: 766, b: true }
+          ];
+          rVals.forEach(rv => {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = rv.b ? '800 9.5px Inter, system-ui, sans-serif' : '500 9.5px Inter, system-ui, sans-serif';
+            ctx.fillText(rv.v, rv.x, gy + 17);
+          });
+          gy += gRowH;
+        });
+
+        // Game Totals Row
         const gTotPts = calculatePoints(gTot);
         const gTotReb = gTot.oreb + gTot.dreb;
         const gTotFgm = gTot.fg2m + gTot.fg3m;
         const gTotFga = gTot.fg2a + gTot.fg3a;
         const gTotFgPct = gTotFga > 0 ? ((gTotFgm / gTotFga) * 100).toFixed(1) + '%' : '-';
         const gTotEff = calculateEFF(gTot);
-        const gDiff = g.teamScore - g.oppScore;
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(28, gy, tableW, 30);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(28, gy, tableW, 30);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 10px Inter, system-ui, sans-serif';
+        ctx.fillText('TEAM TOTALS', 34, gy + 19);
+
+        const gFoot = [
+          { v: String(gTotPts), x: 205 },
+          { v: `${gTot.ftm}-${gTot.fta}`, x: 252 },
+          { v: `${gTot.fg2m}-${gTot.fg2a}`, x: 300 },
+          { v: `${gTot.fg3m}-${gTot.fg3a}`, x: 348 },
+          { v: gTotFgPct, x: 392 },
+          { v: String(gTot.oreb), x: 432 },
+          { v: String(gTot.dreb), x: 472 },
+          { v: String(gTotReb), x: 510 },
+          { v: String(gTot.ast), x: 548 },
+          { v: String(gTot.stl), x: 584 },
+          { v: String(gTot.blk), x: 618 },
+          { v: String(gTot.tov), x: 654 },
+          { v: String(gTot.pf), x: 686 },
+          { v: formatPlusMinus(gDiff), x: 726 },
+          { v: String(gTotEff), x: 766 }
+        ];
+        gFoot.forEach(gf => {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 9.5px Inter, system-ui, sans-serif';
+          ctx.fillText(gf.v, gf.x, gy + 19);
+        });
+
+        // Game Notes under table if present
+        if (snap?.generalNotes && snap.generalNotes.trim()) {
+          gy += 44;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(28, gy, tableW, 54);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(28, gy, tableW, 54);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#334155';
+          ctx.font = '800 9.5px Inter, system-ui, sans-serif';
+          ctx.fillText('GAME NOTES:', 38, gy + 18);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '500 10px Inter, system-ui, sans-serif';
+          ctx.fillText(snap.generalNotes.trim().slice(0, 115), 38, gy + 36);
+        }
+
+        // Right side: Game Shot Chart & Splits
+        const chartPanelX = 794;
+        const chartPanelW = W - chartPanelX - 28;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(chartPanelX, 124, chartPanelW, 710);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(chartPanelX, 124, chartPanelW, 710);
+
+        drawHalfCourtLightOnCanvas(
+          ctx,
+          chartPanelX + 29,
+          156,
+          0.80,
+          gShots,
+          `TEAM SHOT CHART (${snap?.team?.name || teamName})`,
+          true
+        );
 
         const gFgM = gShots.filter(s => s.made).length;
         const gFgA = gShots.length;
@@ -5363,420 +6050,122 @@
         const g2A = gShots.filter(s => !s.isThree).length;
         const g3M = gShots.filter(s => s.isThree && s.made).length;
         const g3A = gShots.filter(s => s.isThree).length;
-        const gZoneStats = computeZoneStats(gShots);
-        const gZoneBadgesHTML = COURT_ZONES.map(z => {
-          const st = gZoneStats[z.id];
-          const pctStr = st.att > 0 ? `${st.pct}%` : '-';
-          return `<span style="padding:2px 6px; border-radius:4px; background:#f8fafc; border:1px solid #cbd5e1; color:#0f172a; font-size:8.5px; font-weight:700;">${z.shortLabel}: <strong>${pctStr}</strong> (${st.made}/${st.att})</span>`;
-        }).join('');
 
-        const perPlayerGameChartsHTML = includePlayerCharts ? `
-          <div class="section-title">Game ${gIdx + 1} — Individual Player Shot Charts</div>
-          <div class="shot-grid">
-            ${gPlayers.map(p => {
+        let sy = 576;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 11px Inter, system-ui, sans-serif';
+        ctx.fillText('PLOTTED SHOOTING SPLITS', chartPanelX + 20, sy);
+
+        sy += 16;
+        ctx.font = '600 10.5px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(`• All Plotted FG: ${gFgM}/${gFgA} (${gFgA > 0 ? ((gFgM / gFgA) * 100).toFixed(1) + '%' : '-'})`, chartPanelX + 20, sy);
+        sy += 17;
+        ctx.fillText(`• Plotted 2PT: ${g2M}/${g2A} (${g2A > 0 ? ((g2M / g2A) * 100).toFixed(1) + '%' : '-'})`, chartPanelX + 20, sy);
+        sy += 17;
+        ctx.fillText(`• Plotted 3PT: ${g3M}/${g3A} (${g3A > 0 ? ((g3M / g3A) * 100).toFixed(1) + '%' : '-'})`, chartPanelX + 20, sy);
+
+        sy += 24;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 10.5px Inter, system-ui, sans-serif';
+        ctx.fillText('7-ZONE BREAKDOWN', chartPanelX + 20, sy);
+
+        const gZoneStats = computeZoneStats(gShots);
+        COURT_ZONES.forEach((z, idx) => {
+          const st = gZoneStats[z.id];
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const zx = chartPanelX + 20 + col * 212;
+          const zy = sy + 10 + row * 34;
+          const pctStr = st.att > 0 ? `${st.pct}%` : '-';
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(zx, zy, 202, 28);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(zx, zy, 202, 28);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 9.5px Inter, system-ui, sans-serif';
+          ctx.fillText(`${z.shortLabel}: ${pctStr} (${st.made}/${st.att})`, zx + 8, zy + 18);
+        });
+
+        pageCanvases.push(canvas);
+
+        // Optional Per-Player Shot Charts Page for Each Individual Game
+        if (includePlayerCharts && gPlayers.length > 0) {
+          const perPage = 8;
+          for (let pStart = 0; pStart < gPlayers.length; pStart += perPage) {
+            const pSlice = gPlayers.slice(pStart, pStart + perPage);
+            const { canvas: pCanvas, ctx: pCtx } = createLightPDFPageCanvas();
+            drawLightHeaderCard(
+              pCtx,
+              `GAME ${gIdx + 1} OF ${orderedGames.length}  •  ${formatDisplayGameDate(g.gameDate)}  •  INDIVIDUAL PLAYER SHOT CHARTS`,
+              `${snap?.team?.name || teamName} vs ${snap?.oppName || 'OPPONENT'} — Player Shot Charts`,
+              `Final Score: ${g.teamScore} - ${g.oppScore} (${outcomeStr})`,
+              null,
+              null
+            );
+
+            const cols = 4;
+            const cardW = 295;
+            const cardH = 355;
+            const gapX = 14;
+            const gapY = 14;
+
+            pSlice.forEach((p, idx) => {
+              const col = idx % cols;
+              const row = Math.floor(idx / cols);
+              const cx = 28 + col * (cardW + gapX);
+              const cy = 124 + row * (cardH + gapY);
+
+              pCtx.fillStyle = '#ffffff';
+              pCtx.fillRect(cx, cy, cardW, cardH);
+              pCtx.strokeStyle = '#cbd5e1';
+              pCtx.lineWidth = 1.5;
+              pCtx.strokeRect(cx, cy, cardW, cardH);
+
               const pShots = gShots.filter(sh => sh.playerId === p.id);
               const pm = pShots.filter(s => s.made).length;
               const pa = pShots.length;
               const ppct = pa > 0 ? ((pm / pa) * 100).toFixed(0) + '%' : '-';
-              return `
-                <div class="shot-card">
-                  <div class="shot-card-title">#${escapeHtml(p.number)} ${escapeHtml(p.name)}</div>
-                  ${renderHalfCourtLightHTML(pShots, 132, false)}
-                  <div class="shot-card-sub">Chart: ${pm}/${pa} (${ppct})</div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : '';
+              const pts = calculatePoints(p.stats || createEmptyStats());
+              const title = `#${p.number} ${p.name} (${pts} PTS) — ${pm}/${pa} (${ppct})`;
+              drawHalfCourtLightOnCanvas(pCtx, cx + 22, cy + 32, 0.50, pShots, title.slice(0, 34), false);
+            });
 
-        return `
-          <div class="page">
-            <div class="header-card">
-              <div>
-                <div class="kicker">GAME ${gIdx + 1} OF ${orderedGames.length}  •  ${escapeHtml(formatDisplayGameDate(g.gameDate))}  •  ${outcomeStr}</div>
-                <h2>${escapeHtml(snap?.team?.name || teamName)} vs ${escapeHtml(snap?.oppName || 'OPPONENT')}</h2>
-              </div>
-              <div class="score-pill">
-                <div class="big">${g.teamScore} - ${g.oppScore}</div>
-                <div class="sub">Margin: ${formatPlusMinus(gDiff)}</div>
-              </div>
-            </div>
+            pageCanvases.push(pCanvas);
+          }
+        }
+      });
 
-            <table>
-              <thead>
-                <tr>
-                  <th class="left">Player</th>
-                  <th>PTS</th><th>1PT</th><th>2PT</th><th>3PT</th><th>FG</th><th>FG%</th>
-                  <th>OREB</th><th>DREB</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th>
-                  <th>TOV</th><th>PF</th><th>+/-</th><th>EFF</th>
-                </tr>
-              </thead>
-              <tbody>${gRows}</tbody>
-              <tfoot>
-                <tr>
-                  <td class="left">TEAM TOTALS</td>
-                  <td>${gTotPts}</td>
-                  <td>${gTot.ftm}-${gTot.fta}</td>
-                  <td>${gTot.fg2m}-${gTot.fg2a}</td>
-                  <td>${gTot.fg3m}-${gTot.fg3a}</td>
-                  <td>${gTotFgm}-${gTotFga}</td>
-                  <td>${gTotFgPct}</td>
-                  <td>${gTot.oreb}</td>
-                  <td>${gTot.dreb}</td>
-                  <td>${gTotReb}</td>
-                  <td>${gTot.ast}</td>
-                  <td>${gTot.stl}</td>
-                  <td>${gTot.blk}</td>
-                  <td>${gTot.tov}</td>
-                  <td>${gTot.pf}</td>
-                  <td>${formatPlusMinus(gDiff)}</td>
-                  <td>${gTotEff}</td>
-                </tr>
-              </tfoot>
-            </table>
+      // Stamp "Page X of Y" footer cleanly at bottom of every page
+      const totalPages = pageCanvases.length;
+      pageCanvases.forEach((c, idx) => {
+        const ctx = c.getContext('2d');
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 10px Inter, system-ui, sans-serif';
+        ctx.fillText(`Generated by Stat Mad • ${teamName} • ${seasonTitle}`, 28, H - 14);
 
-            <div class="game-chart-row">
-              <div>
-                <div class="section-title">Team Shot Chart (7-Zone Heatmap)</div>
-                ${renderHalfCourtLightHTML(gShots, 185, true)}
-              </div>
-              <div class="chart-summary-box">
-                <div class="section-title">Plotted Shooting Splits</div>
-                <p><strong>All Plotted FG:</strong> ${gFgM}/${gFgA} (${gFgA > 0 ? ((gFgM / gFgA) * 100).toFixed(1) + '%' : '-'})</p>
-                <p><strong>Plotted 2PT:</strong> ${g2M}/${g2A} (${g2A > 0 ? ((g2M / g2A) * 100).toFixed(1) + '%' : '-'})</p>
-                <p><strong>Plotted 3PT:</strong> ${g3M}/${g3A} (${g3A > 0 ? ((g3M / g3A) * 100).toFixed(1) + '%' : '-'})</p>
-                <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">${gZoneBadgesHTML}</div>
-                ${snap?.generalNotes ? `<p class="notes-box"><strong>Game Notes:</strong> ${escapeHtml(snap.generalNotes)}</p>` : ''}
-              </div>
-            </div>
+        ctx.textAlign = 'right';
+        ctx.fillText(`Page ${idx + 1} of ${totalPages}`, W - 28, H - 14);
+        ctx.restore();
+      });
 
-            ${perPlayerGameChartsHTML}
-          </div>
-        `;
-      }).join('');
+      const pdfBlob = createMultiPageLandscapePDFBlob(pageCanvases);
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `StatMad_${teamName.replace(/[^a-zA-Z0-9_-]/g, '_')}_${seasonTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
 
-      const printHtml = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8" />
-  <title>${escapeHtml(teamName)} - ${escapeHtml(seasonTitle)} Print Report</title>
-  <style>
-    @page { size: landscape; margin: 10mm; }
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      color: #0f172a;
-      background: #ffffff;
-      margin: 0;
-      padding: 0;
-      font-size: 11px;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    .print-toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: #f8fafc;
-      color: #0f172a;
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 2px solid #cbd5e1;
-    }
-    .print-toolbar button {
-      background: #0f172a;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-weight: 800;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    @media print {
-      .print-toolbar { display: none !important; }
-      .page { page-break-after: always; padding: 0 !important; }
-      .page:last-child { page-break-after: auto; }
-    }
-    .page {
-      padding: 16px;
-      max-width: 1120px;
-      margin: 0 auto;
-      background: #ffffff;
-    }
-    .header-card {
-      background: #f8fafc;
-      color: #0f172a;
-      border: 1.5px solid #cbd5e1;
-      border-left: 6px solid #0f172a;
-      border-radius: 10px;
-      padding: 11px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .kicker {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #475569;
-      text-transform: uppercase;
-    }
-    h1, h2 {
-      margin: 2px 0;
-      font-size: 18px;
-      font-weight: 900;
-      color: #0f172a;
-    }
-    .sub {
-      font-size: 10px;
-      color: #475569;
-      font-weight: 600;
-    }
-    .score-pill {
-      text-align: right;
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 6px 12px;
-    }
-    .score-pill .big {
-      font-size: 20px;
-      font-weight: 900;
-      color: #0f172a;
-    }
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .kpi {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 7px 10px;
-    }
-    .kpi strong {
-      display: block;
-      font-size: 14px;
-      font-weight: 900;
-      color: #0f172a;
-    }
-    .kpi span {
-      font-size: 9px;
-      text-transform: uppercase;
-      color: #475569;
-      font-weight: 700;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 10px;
-      font-size: 9.5px;
-    }
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 4px 4px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      color: #0f172a;
-    }
-    th {
-      background: #e2e8f0;
-      color: #0f172a;
-      font-weight: 800;
-      text-transform: uppercase;
-      font-size: 8.5px;
-    }
-    tbody tr:nth-child(even) {
-      background: #f8fafc;
-    }
-    tfoot td {
-      background: #f1f5f9;
-      font-weight: 900;
-      color: #0f172a;
-      border-top: 2px solid #475569;
-    }
-    .left { text-align: left; }
-    .bold { font-weight: 800; }
-    .section-title {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #334155;
-      margin: 6px 0 5px;
-    }
-    .game-chart-row {
-      display: flex;
-      gap: 16px;
-      align-items: flex-start;
-      margin-bottom: 8px;
-    }
-    .chart-summary-box {
-      flex: 1;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 9px 12px;
-    }
-    .chart-summary-box p {
-      margin: 3px 0;
-      font-size: 10.5px;
-      color: #1e293b;
-    }
-    .notes-box {
-      margin-top: 6px !important;
-      padding-top: 6px;
-      border-top: 1px dashed #cbd5e1;
-      color: #334155;
-    }
-    .shot-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-    }
-    .shot-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 5px;
-      text-align: center;
-      background: #ffffff;
-      break-inside: avoid;
-    }
-    .shot-grid-large {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    .shot-card-large {
-      border: 1.5px solid #cbd5e1;
-      border-radius: 9px;
-      padding: 7px;
-      text-align: center;
-      background: #ffffff;
-      break-inside: avoid;
-    }
-    .shot-card-title {
-      font-size: 10px;
-      font-weight: 800;
-      color: #0f172a;
-      margin-bottom: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .shot-card-sub {
-      font-size: 9px;
-      color: #334155;
-      margin-top: 3px;
-    }
-  </style>
-</head>
-<body>
-  <div class="print-toolbar">
-    <span><strong>Stat Mad Print-Ready Report</strong> — ${escapeHtml(teamName)} (${orderedGames.length} Games) • Light Theme</span>
-    <button onclick="window.print()">Print / Save as PDF</button>
-  </div>
-
-  <!-- PAGE 1: COMBINED SEASON SUMMARY -->
-  <div class="page">
-    <div class="header-card">
-      <div>
-        <div class="kicker">STAT MAD • COMBINED SEASON REPORT</div>
-        <h1>${escapeHtml(teamName)} — ${escapeHtml(seasonTitle)}</h1>
-        <div class="sub">Range: ${escapeHtml(dateRangeTxt)}  •  Generated ${new Date().toLocaleDateString()}</div>
-      </div>
-      <div class="score-pill">
-        <div class="big">${agg.wins}W - ${agg.losses}L${agg.ties ? ' - ' + agg.ties + 'T' : ''}</div>
-        <div class="sub">${gpTeam} Games Played</div>
-      </div>
-    </div>
-
-    <div class="kpi-row">
-      <div class="kpi"><strong>${ppgTeam} PPG</strong><span>Team Points Per Game</span></div>
-      <div class="kpi"><strong>${papgTeam} PAPG</strong><span>Opponent Points Per Game</span></div>
-      <div class="kpi"><strong>${formatPlusMinus(Number((agg.totalTeamPts - agg.totalOppPts) / Math.max(1, gpTeam)).toFixed(1))}</strong><span>Average Point Margin</span></div>
-      <div class="kpi"><strong>${totFgPct} FG / ${tot3Pct} 3PT</strong><span>Season Team Shooting</span></div>
-    </div>
-
-    <div class="section-title">Combined Season Player Statistics</div>
-    <table>
-      <thead>
-        <tr>
-          <th class="left">Player</th>
-          <th>GP</th><th>PTS</th><th>PPG</th>
-          <th>1PT</th><th>1PT%</th>
-          <th>2PT</th><th>2PT%</th>
-          <th>3PT</th><th>3PT%</th>
-          <th>FG</th><th>FG%</th>
-          <th>OREB</th><th>DREB</th><th>REB</th><th>RPG</th>
-          <th>AST</th><th>APG</th>
-          <th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>EFF</th><th>EFF/G</th>
-        </tr>
-      </thead>
-      <tbody>${seasonPlayerRowsHTML}</tbody>
-      <tfoot>
-        <tr>
-          <td class="left">SEASON TOTALS</td>
-          <td>${gpTeam}</td>
-          <td>${totPts}</td>
-          <td>${ppgTeam}</td>
-          <td>${seasonTotals.ftm}-${seasonTotals.fta}</td>
-          <td>${totFtPct}</td>
-          <td>${seasonTotals.fg2m}-${seasonTotals.fg2a}</td>
-          <td>${tot2Pct}</td>
-          <td>${seasonTotals.fg3m}-${seasonTotals.fg3a}</td>
-          <td>${tot3Pct}</td>
-          <td>${totFgm}-${totFga}</td>
-          <td>${totFgPct}</td>
-          <td>${seasonTotals.oreb}</td>
-          <td>${seasonTotals.dreb}</td>
-          <td>${totReb}</td>
-          <td>${teamRpg}</td>
-          <td>${seasonTotals.ast}</td>
-          <td>${teamApg}</td>
-          <td>${seasonTotals.stl}</td>
-          <td>${seasonTotals.blk}</td>
-          <td>${seasonTotals.tov}</td>
-          <td>${seasonTotals.pf}</td>
-          <td>${formatPlusMinus(seasonDiff)}</td>
-          <td>${totEff}</td>
-          <td>${totEffPg}</td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-
-  <!-- PAGE 2: ALL PLAYERS COMBINED SEASON SHOT CHART -->
-  ${seasonAllPlayersChartPageHTML}
-
-  <!-- PAGE 3: INDIVIDUAL PLAYER SEASON SHOT CHARTS -->
-  ${seasonPlayerShotGridHTML}
-
-  <!-- SUBSEQUENT PAGES: EVERY INDIVIDUAL GAME IN THE SEASON -->
-  ${gamePagesHTML}
-
-  <script>
-    window.addEventListener('load', function() {
-      setTimeout(function() { window.print(); }, 350);
-    });
-  <\/script>
-</body>
-</html>`;
-
-      const win = window.open('', '_blank');
-      if (!win) {
-        showToast('Pop-up blocked — please allow pop-ups for this site to export PDF.', false);
-        return;
-      }
-      win.document.open();
-      win.document.write(printHtml);
-      win.document.close();
+      showToast(`Exported ${totalPages}-page Season PDF!`, false);
     }
 
     function openExportModal() {
